@@ -810,6 +810,11 @@ const GameEngine = (function() {
       }
     }
 
+    [pActive, pPartner, cActive, cPartner].forEach(f => {
+      f.ignoreAllDamageAndHeal = false;
+      f.loggedInvincible = false;
+    });
+
     return { pEffectsActive, cEffectsActive };
 
     // ── 內部輔助函數 ──
@@ -969,6 +974,15 @@ const GameEngine = (function() {
       // 瑪曼不死：她HP<=0時不直接跳過，而是檢查是否過KO格複活
       if (fighter.hp <= 0 && fighter.id !== 'MAMAN') return;
 
+      if (fighter.ignoreAllDamageAndHeal) {
+        damage = 0;
+        healing = 0;
+        if (!fighter.loggedInvincible) {
+          log(`🛡️ ${fighter.shortName} 變身狂熊型態，無敵狀態發動！當回合無視所有 HP 損失與治療！`, 'special');
+          fighter.loggedInvincible = true;
+        }
+      }
+
       if (fighter.ignoreOtherHpLossAndHeal) {
         damage = Math.max(0, fighter.hp - 1);
         healing = 0;
@@ -1019,10 +1033,13 @@ const GameEngine = (function() {
 
     function triggerBodvarTransform(bodvar, side) {
       bodvar.isTransformed = true;
+      bodvar.power += 3;
+      log(`🔥 Bödvar 怒氣爆發！獲得 3 力量（現 ${bodvar.power}）`, 'special');
       const transformHp = Math.min(15, bodvar.power);
       bodvar.hp = transformHp;
       bodvar.maxHp = 15;
-      log(`🔥 Bödvar 怒氣爆發！變身為狂戰士熊！血量重置為 ${bodvar.hp} (依據當前力量)`, 'special');
+      bodvar.ignoreAllDamageAndHeal = true;
+      log(`🔥 Bödvar 變身為狂戰士熊！血量重置為 ${bodvar.hp} (依據當前力量)，當回合無視 HP 損失與治療！`, 'special');
     }
 
     // ── 計謀系統 (Milady) ──
