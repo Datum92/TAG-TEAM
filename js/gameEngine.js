@@ -111,6 +111,33 @@ const GameEngine = (function() {
            oppActive.hasSheriffToken = false;
            activeFighter.hasSheriffToken = true;
         }
+      } else if (e.type === 'WILD_ARMORY_KEYS') {
+        const pPartner = sideState.fighters.find(f => f.id !== activeFighter.id);
+        const myFighters = [activeFighter];
+        if (pPartner) myFighters.push(pPartner);
+        
+        let sheriffFighter = myFighters.find(f => f.hasSheriffToken);
+        if (sheriffFighter) {
+          sheriffFighter.power += 2;
+          log(`🤠 ${sheriffFighter.shortName} 擁有警長標記！獲得 2 力量（現 ${sheriffFighter.power}），並將標記交給對手！`, 'special');
+          sheriffFighter.hasSheriffToken = false;
+          oppActive.hasSheriffToken = true;
+        } else if (oppActive.hasSheriffToken) {
+          oppActive.power += 2;
+          log(`🤠 對手 ${oppActive.shortName} 擁有警長標記！獲得 2 力量（現 ${oppActive.power}），並將標記交給我們！`, 'special');
+          oppActive.hasSheriffToken = false;
+          activeFighter.hasSheriffToken = true;
+        } else {
+          // Check opponent partner just in case
+          const oppSide = sideState === state.player ? state.cpu : state.player;
+          const oppPartner = oppSide.fighters.find(f => f.id !== oppActive.id);
+          if (oppPartner && oppPartner.hasSheriffToken) {
+            oppPartner.power += 2;
+            log(`🤠 對手 ${oppPartner.shortName} 擁有警長標記！獲得 2 力量（現 ${oppPartner.power}），並將標記交給我們！`, 'special');
+            oppPartner.hasSheriffToken = false;
+            activeFighter.hasSheriffToken = true;
+          }
+        }
       } else if (e.type === 'WILD_GATLING_GUN') {
         const targetSide = sideState === state.player ? state.cpu : state.player;
         targetSide.fighters.forEach(f => {
@@ -244,6 +271,18 @@ const GameEngine = (function() {
     // 這裡我們標記狀態，但在實際戰鬥邏輯中，REMOVE_OPP_CARD 的影響是
     // 此卡的效果會在最後才結算移除，但不影響當前的戰鬥結算（對方效果照常結算）。
 
+
+    // 2.5 提前處理 CANCEL_OPP_CARD，避免在攤平時(如荒野幫傳遞標記)執行了被取消的效果
+    const pHasCancel = pCard.effects && pCard.effects.some(e => e.type === 'CANCEL_OPP_CARD');
+    const cHasCancel = cCard.effects && cCard.effects.some(e => e.type === 'CANCEL_OPP_CARD');
+    if (pHasCancel && cCard.effects && cCard.effects.length > 0) {
+      log(`🃏 ${pActive.shortName} 打出黑公雞/纏繞！CPU的卡牌被取消！`, 'special');
+      cCard = { ...cCard, effects: [] };
+    }
+    if (cHasCancel && pCard.effects && pCard.effects.length > 0) {
+      log(`🃏 CPU ${cActive.shortName} 打出黑公雞/纏繞！玩家的卡牌被取消！`, 'special');
+      pCard = { ...pCard, effects: [] };
+    }
     // 3. 攤平卡牌效果 (此時 SHIPS 數量會被正確累加)
     const pEffectsActive = flattenEffects(pCard.effects, pActive, p, cActive);
     const cEffectsActive = flattenEffects(cCard.effects, cActive, c, pActive);
