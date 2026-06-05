@@ -26,7 +26,8 @@
         <button class="btn-difficulty" data-difficulty="HARD"><span>💀</span><br>困難</button>
       </div>
     </div>
-    <button id="btn-start-game" class="btn-primary">🎮 開始遊戲（選角）</button>
+    <button id="btn-start-game" class="btn-primary" style="margin-bottom: 10px;">🎮 開始遊戲（指定選角）</button>
+    <button id="btn-start-random" class="btn-primary" style="margin-bottom: 10px;">🎲 開始遊戲（隨機選角）</button>
     <button id="btn-recommended" class="btn-secondary">⭐ 推薦陣容（貞德+鄭一嫂 vs Bödvar+黃飛鴻）</button>
   </div>
 </div>
@@ -35,11 +36,11 @@
 <div id="screen-char-select" class="screen">
   <div class="screen-inner">
     <div class="screen-header">
-      <h2 class="screen-title">選擇你的隊伍</h2>
-      <p class="screen-hint">請選擇 2 名鬥士（電腦自動分配剩餘）</p>
+      <h2 class="screen-title">選擇出戰陣容</h2>
+      <p class="screen-hint">請依序選擇 2 名我方鬥士與 2 名電腦鬥士</p>
     </div>
     <div id="char-select-grid"></div>
-    <p id="char-select-hint" class="screen-hint">請選擇 2 名鬥士組成隊伍</p>
+    <p id="char-select-hint" class="screen-hint">請選擇我方的第 1 名鬥士</p>
     <div class="char-select-footer">
       <button id="btn-confirm-chars" class="btn-primary" disabled>✅ 確認選角</button>
       <button onclick="GameUI.showScreen('screen-menu')" class="btn-secondary">← 返回</button>

@@ -53,7 +53,7 @@ const GameUI = (() => {
   function toggleCharSelect(fighterId) {
     if (selectedFighters.includes(fighterId)) {
       selectedFighters = selectedFighters.filter(id => id !== fighterId);
-    } else if (selectedFighters.length < 2) {
+    } else if (selectedFighters.length < 4) {
       selectedFighters.push(fighterId);
     }
     updateCharSelectUI();
@@ -66,7 +66,8 @@ const GameUI = (() => {
       const idx = selectedFighters.indexOf(id);
       if (idx >= 0) {
         card.classList.add('selected');
-        badge.textContent = idx + 1;
+        const badgeTexts = ['P1', 'P2', 'C1', 'C2'];
+        badge.textContent = badgeTexts[idx];
         badge.classList.remove('hidden');
       } else {
         card.classList.remove('selected');
@@ -74,12 +75,17 @@ const GameUI = (() => {
       }
     });
     const btn = document.getElementById('btn-confirm-chars');
-    if (btn) btn.disabled = selectedFighters.length < 2;
+    if (btn) btn.disabled = selectedFighters.length < 4;
     const hint = document.getElementById('char-select-hint');
     if (hint) {
-      hint.textContent = selectedFighters.length === 0 ? '請選擇 2 名鬥士組成隊伍'
-        : selectedFighters.length === 1 ? '再選 1 名鬥士'
-        : `已選：${selectedFighters.map(id => GAME_DATA.FIGHTERS[id].name).join(' + ')}（點擊確認）`;
+      const msgs = [
+        '請選擇我方的第 1 名鬥士',
+        '請選擇我方的第 2 名鬥士',
+        '玩家已選定，請選擇電腦對手的第 1 名鬥士',
+        '請選擇電腦對手的第 2 名鬥士',
+        '雙方陣容已選定！（點擊確認）'
+      ];
+      hint.textContent = msgs[selectedFighters.length];
     }
   }
 

@@ -33,6 +33,12 @@ const App = (() => {
 
     // 主選單
     document.getElementById('btn-start-game')?.addEventListener('click', () => GameUI.renderCharSelect());
+    document.getElementById('btn-start-random')?.addEventListener('click', () => {
+      const all = GAME_DATA.shuffle(Object.keys(GAME_DATA.FIGHTERS));
+      playerFighters = [all[0], all[1]];
+      cpuFighters = [all[2], all[3]];
+      goToDeckOrder();
+    });
     document.getElementById('btn-recommended')?.addEventListener('click', () => {
       playerFighters = [...GAME_DATA.RECOMMENDED_SETUP.player];
       cpuFighters = [...GAME_DATA.RECOMMENDED_SETUP.cpu];
@@ -61,10 +67,9 @@ const App = (() => {
   /* ── 選角 ───────────────────────────────────────────────────── */
   function confirmCharSelect() {
     const sel = GameUI.getSelectedFighters();
-    if (sel.length < 2) { GameUI.showToast('請選擇 2 名鬥士！', 'warn'); return; }
-    playerFighters = sel;
-    const all = Object.keys(GAME_DATA.FIGHTERS);
-    cpuFighters = all.filter(id => !playerFighters.includes(id)).slice(0, 2);
+    if (sel.length < 4) { GameUI.showToast('請選滿 4 名鬥士！', 'warn'); return; }
+    playerFighters = [sel[0], sel[1]];
+    cpuFighters = [sel[2], sel[3]];
     goToDeckOrder();
   }
 
