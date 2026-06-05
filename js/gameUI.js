@@ -153,6 +153,21 @@ const GameUI = (() => {
     updateRoundInfo(state);
     updateBattleLog(state.battleLog);
 
+    // Update Flipped Cards UI
+    const pFey = state.player.fighters.find(f => f.id === 'FEY');
+    if (pFey && pFey.feyCardsFlipped && lastDisplayedPlayerCardId && pFey.feyCardsFlipped.includes(lastDisplayedPlayerCardId)) {
+      document.getElementById('player-current-card')?.classList.add('rotated-180');
+    } else {
+      document.getElementById('player-current-card')?.classList.remove('rotated-180');
+    }
+
+    const cFey = state.cpu.fighters.find(f => f.id === 'FEY');
+    if (cFey && cFey.feyCardsFlipped && lastDisplayedCpuCardId && cFey.feyCardsFlipped.includes(lastDisplayedCpuCardId)) {
+      document.getElementById('cpu-current-card')?.classList.add('rotated-180');
+    } else {
+      document.getElementById('cpu-current-card')?.classList.remove('rotated-180');
+    }
+
     // 顯示翻開的計謀
     if (state.unleashedSchemes) {
       function renderSchemes(prefix, containerSelector) {
@@ -233,13 +248,13 @@ const GameUI = (() => {
       concToken.style.display = fighter.hasConcentrationToken ? 'inline-block' : 'none';
     }
 
+    
     // 燃燒標記顯示（每個鬥士都可能有）
     let aflameEl = wrap.querySelector('.aflame-badge');
     if (!aflameEl) {
       aflameEl = document.createElement('div');
       aflameEl.className = 'aflame-badge';
-      const namePart = wrap.querySelector('.board-fighter-name')?.parentElement || wrap;
-      wrap.appendChild(aflameEl);
+      wrap.querySelector('.board-info-bar').appendChild(aflameEl);
     }
     const aflameCount = fighter.aflameTokens || 0;
     if (aflameCount > 0) {
@@ -248,6 +263,37 @@ const GameUI = (() => {
     } else {
       aflameEl.style.display = 'none';
     }
+
+    // 警長標記
+    let sheriffEl = wrap.querySelector('.sheriff-badge');
+    if (!sheriffEl) {
+      sheriffEl = document.createElement('div');
+      sheriffEl.className = 'sheriff-badge token-badge';
+      sheriffEl.style.color = '#f1c40f';
+      wrap.querySelector('.board-info-bar').appendChild(sheriffEl);
+    }
+    if (fighter.hasSheriffToken) {
+      sheriffEl.innerHTML = `🤠 警長`;
+      sheriffEl.style.display = 'flex';
+    } else {
+      sheriffEl.style.display = 'none';
+    }
+
+    // 魔像守護標記
+    let golemEl = wrap.querySelector('.golem-badge');
+    if (!golemEl) {
+      golemEl = document.createElement('div');
+      golemEl.className = 'golem-badge token-badge';
+      golemEl.style.color = '#7f8c8d';
+      wrap.querySelector('.board-info-bar').appendChild(golemEl);
+    }
+    if (fighter.golemProtectToken) {
+      golemEl.innerHTML = `🗿 魔像守護`;
+      golemEl.style.display = 'flex';
+    } else {
+      golemEl.style.display = 'none';
+    }
+
 
     // HP 軌跡
     const hpContainer = wrap.querySelector('.hp-track-ui');
@@ -288,6 +334,33 @@ const GameUI = (() => {
               </div>`).join('')}
           </div>            <div class="special-hint">${['目前在光環空間', '停在右上角：貞德獲得 1 力量', '目前在底部空間', '停在左下角：夥伴獲得 1 力量'][fighter.divineVoicePosition]}</div>`;
         break;
+
+      case 'SPIRITS':
+        const chars = ['Redcap', 'Leshi', 'Green Man'];
+        container.innerHTML = `
+          <div class="special-label">精靈狀態</div>
+          <div style="font-size: 0.9em; margin-bottom: 5px;">當前: <b>${chars[fighter.feyActiveCharacter]}</b></div>
+          <div class="divine-voice-track">
+            ${[0, 1, 2, 3].map((s) => `
+              <div class="dv-position ${fighter.feySpirits >= s + 1 ? 'active' : ''}" style="color: #2ecc71;">
+                🧚
+              </div>`).join('')}
+          </div>
+          <div class="special-hint">精魂數量: ${fighter.feySpirits}/4</div>`;
+        break;
+      case 'SERPENT':
+        container.innerHTML = `
+          <div class="special-label">雙蛇標記</div>
+          <div style="font-size: 1.5em; text-align: center; margin: 5px 0;">
+             ${fighter.serpentVisible === 'BLACK' ? '🐍 <b>黑蛇</b>' : '🐍 <b>白蛇</b>'}
+          </div>
+          <div class="special-hint">${fighter.serpentVisible === 'BLACK' ? '黑蛇可見：攻擊傾向' : '白蛇可見：輔助傾向'}</div>`;
+        break;
+      case 'GOLEM_PRESENCE':
+      case 'SHERIFF':
+        // Not needed as a track, they just have tokens which we show as badges
+        break;
+
 
       case 'RAGE':
         const rageLabel = fighter.isTransformed ? '狂戰士熊 🐻' : `怒氣 ${fighter.rageLevel}/7`;
@@ -392,13 +465,18 @@ const GameUI = (() => {
         block: 'log-block', heal: 'log-heal', damage: 'log-damage',
         ko: 'log-ko', special: 'log-special', direct: 'log-direct', round: 'log-round',
       }[entry.type] || '';
-      return `<div class="log-entry ${cls}">${entry.msg}</div>`;
+    return `<div class="log-entry ${cls}">${entry.msg}</div>`;
     }).join('');
     logEl.scrollTop = logEl.scrollHeight;
   }
 
-  /* ── 手動翻牌 + 戰鬥卡牌顯示 ────────────────────────────────── */
+  let lastDisplayedPlayerCardId = null;
+  let lastDisplayedCpuCardId = null;
+
+  /* ── 戰鬥階段顯示 ────────────────────────────────────────────── */
   function showTurnCards(playerCardId, cpuCardId) {
+    lastDisplayedPlayerCardId = playerCardId;
+    lastDisplayedCpuCardId = cpuCardId;
     setCardDisplay('player-current-card', playerCardId, true);
     setCardDisplay('cpu-current-card', cpuCardId, true);
 
@@ -482,6 +560,7 @@ const GameUI = (() => {
 
   function hideTurnCards() {
     ['player-current-card', 'cpu-current-card'].forEach(id => {
+      document.getElementById(id)?.classList.remove('rotated-180');
       const el = document.getElementById(id);
       if (el) el.innerHTML = '<div class="card-placeholder"><img src="' + GAME_DATA.CARD_BACKS.fight + '" alt="牌背"></div>';
     });
@@ -612,11 +691,21 @@ const GameUI = (() => {
   }
 
   function renderDeckCardMiniItem(cardId, index) {
-    const card = GAME_DATA.CARDS[cardId];
-    const fighter = GAME_DATA.FIGHTERS[card?.owner];
-    return `<div class="deck-insert-card-item">
-      <div class="deck-insert-num">${index + 1}</div>
-      <div class="deck-insert-img" style="border-color:${fighter?.color || '#444'}">
+      const card = GAME_DATA.CARDS[cardId];
+      const fighter = GAME_DATA.FIGHTERS[card?.owner];
+      
+      const state = GameEngine.getState();
+      let isFlipped = false;
+      if (state && state.player) {
+        const pFey = state.player.fighters.find(f => f.id === 'FEY');
+        if (pFey && pFey.feyCardsFlipped && pFey.feyCardsFlipped.includes(cardId)) {
+          isFlipped = true;
+        }
+      }
+
+      return `<div class="deck-insert-card-item">
+        <div class="deck-insert-num">${index + 1}</div>
+        <div class="deck-insert-img ${isFlipped ? 'rotated-180' : ''}" style="border-color:${fighter?.color || '#444'}">
         <img src="${card?.imagePath}" alt="${card?.name}" onerror="this.src='assets/牌背_鬥士能力牌.png'">
       </div>
       <div class="deck-insert-info">
@@ -692,7 +781,38 @@ const GameUI = (() => {
   }
 
   /* ── 公開 API ──────────────────────────────────────────────────── */
+
+  function showFeyRespawnModal(side, callback) {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay visible';
+    overlay.style.zIndex = '9999';
+
+    const modal = document.createElement('div');
+    modal.className = 'modal-content';
+    modal.innerHTML = `<h2>妖精族倒下！請選擇替補角色</h2>
+                       <div id="fey-respawn-options" style="display:flex; justify-content:center; gap:20px; margin:20px 0;"></div>`;
+    
+    const optionsContainer = modal.querySelector('#fey-respawn-options');
+    const available = GameEngine.getAvailableFeyCharacters(side);
+    
+    available.forEach(char => {
+      const btn = document.createElement('button');
+      btn.className = 'btn';
+      btn.textContent = `${char.name} (HP: ${char.hp})`;
+      btn.onclick = () => {
+        GameEngine.respawnFeyCharacter(side, char.index);
+        document.body.removeChild(overlay);
+        if(callback) callback();
+      };
+      optionsContainer.appendChild(btn);
+    });
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+  }
+
   return {
+    showFeyRespawnModal,
     showScreen, renderMenu, renderCharSelect, getSelectedFighters,
     renderDeckOrder, swapDeckOrder, getDeckOrder,
     renderGameScreen, updateGameScreen,

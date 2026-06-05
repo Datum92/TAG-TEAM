@@ -1,10 +1,9 @@
-/* ═══════════════════════════════════════════════════════════════
-   TAG TEAM — MASTER STYLESHEET  v2
-   深色主題 · 鬥士版圖片 overlay · 手動翻牌
-   ═══════════════════════════════════════════════════════════════ */
+/* ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???   TAG TEAM ??MASTER STYLESHEET  v2
+   深色主�? · 鬥士?��???overlay · ?��?翻�?
+   ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???*/
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
 
-/* ── Token ────────────────────────────────────────────────────── */
+/* ?�?� Token ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?� */
 :root {
   --bg-deep:   #0a0812;
   --bg-mid:    #120f1e;
@@ -40,7 +39,7 @@
   --transition: 0.22s ease;
 }
 
-/* ── Reset ────────────────────────────────────────────────────── */
+/* ?�?� Reset ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?� */
 *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
 html { font-size:14px; scroll-behavior:smooth; }
 body {
@@ -56,7 +55,7 @@ body {
 img { max-width:100%; display:block; }
 button { cursor:pointer; font-family:var(--font-body); }
 
-/* ── 畫面容器 ─────────────────────────────────────────────────── */
+/* ?�?� ?�面容器 ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?� */
 .screen { display:none; min-height:100vh; animation:fadeIn 0.35s ease; }
 .screen.active { display:block; }
 @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
@@ -64,9 +63,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 .screen-inner { padding:1.5rem; max-width:1100px; margin:0 auto; }
 .build-screen-inner { max-width:1300px; }
 
-/* ═══════════════════════════════════════════════════════════════
-   主選單
-   ═══════════════════════════════════════════════════════════════ */
+/* ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???   主選??   ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???*/
 #screen-menu { display:none; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; padding:2rem; }
 #screen-menu.active { display:flex; }
 
@@ -109,7 +106,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 .btn-difficulty:hover { border-color:var(--gold); color:var(--gold); }
 .btn-difficulty.active { background:rgba(200,169,110,0.15); border-color:var(--gold); color:var(--gold-light); box-shadow:0 0 15px rgba(200,169,110,0.2); }
 
-/* 通用按鈕 */
+/* ?�用?��? */
 .btn-primary {
   display:block; width:100%; padding:1rem;
   background:linear-gradient(135deg,var(--gold-dark),var(--gold));
@@ -129,9 +126,8 @@ button { cursor:pointer; font-family:var(--font-body); }
 .btn-secondary:hover { border-color:var(--gold); color:var(--gold); }
 .btn-sm { padding:0.4rem 0.8rem; width:auto; display:inline-block; font-size:0.8rem; }
 
-/* ═══════════════════════════════════════════════════════════════
-   選角
-   ═══════════════════════════════════════════════════════════════ */
+/* ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???   ?��?
+   ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???*/
 #screen-char-select.active { display:block; }
 .screen-header { text-align:center; margin-bottom:1.5rem; }
 .screen-title { font-family:var(--font-title); font-size:1.8rem; color:var(--gold-light); margin-bottom:0.4rem; }
@@ -152,9 +148,8 @@ button { cursor:pointer; font-family:var(--font-body); }
 .char-select-footer { display:flex; gap:1rem; max-width:450px; margin:0 auto; }
 .char-select-footer .btn-primary, .char-select-footer .btn-secondary { margin:0; }
 
-/* ═══════════════════════════════════════════════════════════════
-   起始牌序
-   ═══════════════════════════════════════════════════════════════ */
+/* ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???   起�??��?
+   ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???*/
 #screen-deck-order.active { display:block; }
 #deck-order-cards { display:flex; gap:2rem; justify-content:center; margin:2rem 0; flex-wrap:wrap; }
 .starting-card-slot { flex:1; max-width:280px; background:var(--bg-card); border:2px solid var(--border); border-radius:var(--radius); overflow:hidden; transition:border-color 0.3s; }
@@ -168,9 +163,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 .card-name { font-size:1rem; color:var(--gold); font-weight:600; display:block; margin-top:0.2rem; }
 .card-desc { font-size:0.78rem; color:var(--text-secondary); line-height:1.5; margin-top:0.3rem; }
 
-/* ═══════════════════════════════════════════════════════════════
-   主遊戲畫面
-   ═══════════════════════════════════════════════════════════════ */
+/* ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???   主�??�畫??   ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???*/
 #screen-game { display:none; flex-direction:column; height:100vh; overflow:hidden; }
 #screen-game.active { display:flex; }
 
@@ -184,7 +177,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 }
 .round-label { font-family:var(--font-title); font-size:0.95rem; color:var(--gold); letter-spacing:0.08em; }
 
-/* 結算按鈕 */
+/* 結�??��? */
 .btn-resolve {
   padding:0.55rem 1.4rem;
   background:linear-gradient(135deg,rgba(200,169,110,0.2),rgba(200,169,110,0.35));
@@ -200,10 +193,10 @@ button { cursor:pointer; font-family:var(--font-body); }
 .btn-sm-ghost { padding:0.4rem 0.8rem; background:transparent; border:1px solid var(--text-muted); border-radius:var(--radius-sm); color:var(--text-muted); font-size:0.8rem; transition:all var(--transition); }
 .btn-sm-ghost:hover { border-color:var(--gold); color:var(--gold); }
 
-/* ── 4 欄佈局：CPU鬥士版 | 戰鬥區 | 玩家鬥士版 | 日誌 ─────── */
+/* ?�?� 4 欄�?局：CPU鬥士??| ?�鬥?� | ?�家鬥士??| ?��? ?�?�?�?�?�?�?� */
 .game-body {
   display:grid;
-  grid-template-columns: 280px 1fr 280px 260px;
+  grid-template-columns: 320px 1fr 320px 260px;
   gap:0.5rem;
   padding:0.5rem;
   flex:1;
@@ -211,7 +204,7 @@ button { cursor:pointer; font-family:var(--font-body); }
   min-height:0;
 }
 
-/* ── 側欄（鬥士版） ────────────────────────────────────────────── */
+/* ?�?� ?��?（鬥士�?�??�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?� */
 .side-col {
   display:flex; flex-direction:column; gap:0.5rem;
   overflow-y:auto; overflow-x:hidden;
@@ -224,7 +217,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 .team-col-label.player-label { color:#40a0d8; }
 .team-col-label.cpu-label    { color:#ff8060; }
 
-/* 鬥士版容器 */
+/* 鬥士?�容??*/
 .board-container {
   background:var(--bg-card);
   border:1px solid var(--border);
@@ -233,14 +226,14 @@ button { cursor:pointer; font-family:var(--font-body); }
   flex:1;
   min-height:0;
   display:flex;
-  flex-direction:row-reverse; /* UI左、圖右 */
+  flex-direction:row-reverse; /* UI左、�???*/
   position:relative;
   transition:border-color 0.3s, box-shadow 0.3s;
 }
 .board-container.ko { border-color:var(--red); opacity:0.55; filter:grayscale(0.4); }
 .board-container.transformed { border-color:var(--orange); box-shadow:0 0 20px rgba(224,90,0,0.3); }
 
-/* 顯性 UI 區塊 (左半邊) */
+/* 顯�?UI ?��?(左�??? */
 .board-ui {
   flex: 1;
   display:flex;
@@ -251,7 +244,7 @@ button { cursor:pointer; font-family:var(--font-body); }
   min-width: 140px;
 }
 
-/* 原版圖 (右半邊，非背景圖) */
+/* ?��???(?��??��??��??��?) */
 .board-bg {
   flex: 1.2;
   display: flex;
@@ -287,7 +280,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 /* HP 軌跡 */
 .hp-track-wrap { display:flex; flex-direction:column; gap:0.4rem; flex:1; align-items:center; }
 .track-label { font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; }
-.hp-track-ui { display:flex; flex-direction:column; flex-wrap:wrap; gap:3px; max-height:240px; }
+.hp-track-ui { display:flex; flex-direction:column; gap:3px; flex-wrap:wrap; max-height:240px; }
 
 .hp-cell {
   width:18px; height:18px;
@@ -302,7 +295,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 .hp-cell.ko-cell { background:rgba(192,48,64,0.3); color:rgba(255,96,112,0.6); border-color:rgba(192,48,64,0.5); }
 .hp-cell.ko-cell.current { background:#c03040; color:#fff; box-shadow:0 0 8px #ff6070; border-color:#fff; }
 
-/* 特殊軌跡 */
+/* ?��?軌跡 */
 .special-track-wrap { display:flex; flex-direction:column; gap:0.4rem; flex:1; align-items:center; border-left:1px dashed rgba(255,255,255,0.1); padding-left:0.5rem; }
 .special-label { font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; }
 .special-hint { font-size:0.65rem; color:var(--gold); }
@@ -312,13 +305,13 @@ button { cursor:pointer; font-family:var(--font-body); }
 .dv-position { padding:2px 6px; font-size:0.7rem; border:1px dashed var(--border); border-radius:12px; opacity:0.5; }
 .dv-position.active { border-style:solid; border-color:var(--gold); background:rgba(200,169,110,0.2); opacity:1; }
 
-/* 憤怒軌跡 */
+/* ?�怒�?�?*/
 .rage-track { display:flex; flex-direction:column; gap:3px; }
 .rage-cell { width:20px; height:20px; border:1px solid var(--border); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.7rem; color:rgba(255,255,255,0.4); }
 .rage-cell.filled { background:#e05a00; color:#fff; border-color:#ff8000; box-shadow:0 0 6px rgba(224,90,0,0.6); }
 .rage-cell.transform-cell { font-size:0.85rem; border-color:#e05a00; }
 
-/* 艦隊軌跡 */
+/* ?��?軌跡 */
 .fleet-display { display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; }
 .fleet-bar-wrap { width:12px; flex:1; background:rgba(0,0,0,0.5); border-radius:4px; position:relative; overflow:hidden; min-height:80px; }
 .fleet-bar { width:100%; background:linear-gradient(0deg, #006080, #00c8e0); transition:height 0.3s; position:absolute; bottom:0; }
@@ -328,13 +321,13 @@ button { cursor:pointer; font-family:var(--font-body); }
 .zone-20 { flex:0.2; text-align:center; display:flex; align-items:flex-end; justify-content:center; padding-bottom:2px; }
 .fleet-count { font-size:0.8rem; font-weight:700; color:#00c8e0; width:1.5rem; text-align:center; }
 
-/* 專注標記 */
+/* 專注標�? */
 .concentration-tokens-display { display:flex; flex-direction:column; gap:6px; }
 .conc-token-slot { width:22px; height:22px; border-radius:50%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.2); display:flex; align-items:center; justify-content:center; font-size:0.7rem; }
 .conc-token-slot.available { background:#b070ff; box-shadow:0 0 8px #b070ff; border-color:#fff; }
 .conc-token-badge { font-size:1.1rem; filter:drop-shadow(0 0 6px #b070ff); animation:pulse 1s infinite alternate; }
 
-/* KO 遮罩 */
+/* KO ?�罩 */
 .ko-overlay {
   position:absolute; inset:0;
   display:none;
@@ -350,9 +343,8 @@ button { cursor:pointer; font-family:var(--font-body); }
 
 .deck-info-bar { font-size:0.68rem; color:var(--text-muted); padding:0.2rem 0.4rem; text-align:center; }
 
-/* ═══════════════════════════════════════════════════════════════
-   戰鬥中央區
-   ═══════════════════════════════════════════════════════════════ */
+/* ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???   ?�鬥中央?�
+   ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???*/
 .battle-col {
   display:flex; flex-direction:column; gap:0.6rem;
   align-items:center; justify-content:center;
@@ -368,7 +360,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 .deck-side-label.cpu-label-sm { color:#ff8060; }
 .deck-side-label.player-label-sm { color:#40a0d8; }
 
-/* 可點擊牌庫 */
+/* ?��??��?�?*/
 .fight-deck-clickable {
   display:flex; flex-direction:column; align-items:center; gap:0.3rem;
   padding:0.4rem;
@@ -391,7 +383,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 .fight-deck-clickable .deck-click-hint { font-size:0.65rem; color:var(--blue-light); text-align:center; }
 .fight-deck-clickable.cpu-deck .deck-click-hint { color:var(--text-muted); }
 
-/* 堆疊牌視覺 */
+/* ?��??��?�?*/
 .clickable-deck-stack {
   position:relative;
   width:90px; height:130px;
@@ -418,14 +410,14 @@ button { cursor:pointer; font-family:var(--font-body); }
 }
 .deck-empty { font-size:0.75rem; color:var(--text-muted); padding:1rem; text-align:center; }
 
-/* 出牌槽 */
+/* ?��?�?*/
 .card-slots-row { display:flex; gap:0.8rem; align-items:flex-start; justify-content:center; width:100%; }
 .card-slot-wrap { display:flex; flex-direction:column; align-items:center; gap:0.3rem; }
 .slot-label { font-size:0.65rem; text-transform:uppercase; letter-spacing:0.12em; }
 .slot-label.cpu-label-sm { color:#ff8060; }
 .slot-label.player-label-sm { color:#40a0d8; }
 
-/* 出牌顯示區 — 1.5倍放大 → 約 195×292px */
+/* ?��?顯示?� ??1.5?�放�???�?195?292px */
 .card-slot {
   width:195px; height:292px;
   background:var(--bg-card);
@@ -439,7 +431,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 .card-placeholder { display:flex; align-items:center; justify-content:center; width:100%; height:100%; }
 .card-placeholder img { width:100%; height:100%; object-fit:cover; opacity:0.35; border-radius:var(--radius); }
 
-/* 卡牌翻轉 */
+/* ?��?翻�? */
 .card-flip { width:100%; height:100%; position:relative; transform-style:preserve-3d; transition:transform 0.55s ease; }
 .card-flip.flipped { transform:rotateY(180deg); }
 .card-face { position:absolute; width:100%; height:100%; backface-visibility:hidden; border-radius:var(--radius); overflow:hidden; }
@@ -454,7 +446,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 .card-name-display { font-size:0.9rem; font-weight:700; color:var(--gold); }
 .card-desc-display { font-size:0.72rem; color:var(--text-secondary); line-height:1.4; }
 
-/* 行動橫幅 */
+/* 行�?橫�? */
 .action-banner {
   flex:1;
   background:var(--bg-panel);
@@ -476,9 +468,8 @@ button { cursor:pointer; font-family:var(--font-body); }
 .card-action { color:var(--text-secondary); font-size:0.75rem; }
 .battle-hint-text { font-size:0.78rem; color:var(--text-secondary); line-height:1.4; }
 
-/* ═══════════════════════════════════════════════════════════════
-   日誌面板
-   ═══════════════════════════════════════════════════════════════ */
+/* ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???   ?��??�板
+   ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???*/
 .log-panel {
   display:flex; flex-direction:column;
   background:var(--bg-panel);
@@ -514,9 +505,8 @@ button { cursor:pointer; font-family:var(--font-body); }
 .log-special { color:var(--purple-light); }
 .log-direct  { color:#ff6090; }
 
-/* ═══════════════════════════════════════════════════════════════
-   構築階段
-   ═══════════════════════════════════════════════════════════════ */
+/* ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???   構�??�段
+   ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???*/
 #screen-build.active { display:block; }
 
 .build-layout {
@@ -531,7 +521,7 @@ button { cursor:pointer; font-family:var(--font-body); }
   margin-bottom:1rem; padding-bottom:0.4rem; border-bottom:1px solid var(--border);
 }
 
-/* 抽到的牌 — 1.5倍放大 */
+/* ?�到?��? ??1.5?�放�?*/
 .drawn-cards-container {
   display:flex;
   flex-direction:row;
@@ -539,9 +529,9 @@ button { cursor:pointer; font-family:var(--font-body); }
 }
 
 .build-card {
-  display:flex; gap:0; /* 直向排列 */
+  display:flex; gap:0; /* ?��??��? */
   flex-direction:column;
-  flex: 1; /* 讓三張牌均分寬度 */
+  flex: 1; /* 讓�?張�??��?寬度 */
   background:var(--bg-card);
   border:2px solid var(--border);
   border-radius:var(--radius);
@@ -551,7 +541,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 .build-card.selected { border-color:var(--gold); box-shadow:0 0 25px rgba(200,169,110,0.35); }
 
 .build-card-img {
-  /* 適應三張並排，高度稍微調小 */
+  /* ?��?三張並�?，�?度�?微調�?*/
   width:100%;
   height:220px;
   overflow:hidden;
@@ -574,7 +564,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 }
 .btn-select-build-card:hover, .selected-btn { background:rgba(200,169,110,0.3); border-color:var(--gold); }
 
-/* 放回順序 */
+/* ?��??��? */
 .return-section { margin-top:1rem; }
 #return-order-container { }
 .return-order-cards { display:flex; gap:1rem; margin:0.5rem 0; }
@@ -582,7 +572,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 .return-card img { width:70px; height:95px; object-fit:cover; margin:0.3rem auto; border-radius:3px; }
 .return-pos { font-size:0.68rem; color:var(--text-muted); display:block; margin-bottom:0.2rem; }
 
-/* 插入位置 UI — 與抽到的牌等大 */
+/* ?�入位置 UI ???�抽?��??��?�?*/
 .deck-sequence {
   display:flex; flex-direction:column; gap:4px;
   max-height:70vh; overflow-y:auto;
@@ -607,7 +597,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 }
 .insert-preview-mini img { width:28px; height:40px; object-fit:cover; border-radius:2px; }
 
-/* 插入位置的每張牌 — 與抽到的牌等大，用圖片顯示 */
+/* ?�入位置?��?張�? ???�抽?��??��?大�??��??�顯�?*/
 .deck-insert-card-item {
   display:flex; align-items:center; gap:0.6rem;
   padding:0.3rem 0.4rem;
@@ -616,7 +606,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 }
 .deck-insert-num { font-size:0.65rem; color:var(--text-muted); width:1.2rem; text-align:right; flex-shrink:0; }
 .deck-insert-img {
-  /* 和抽到的牌等比例，放大兩倍 */
+  /* ?�抽?��??��?比�?，放大兩??*/
   width:140px; height:200px;
   border-radius:4px; border:1px solid var(--border);
   overflow:hidden; flex-shrink:0;
@@ -633,9 +623,8 @@ button { cursor:pointer; font-family:var(--font-body); }
 .build-confirm-bar { display:flex; justify-content:center; margin-top:1.5rem; }
 #btn-confirm-build { max-width:300px; padding:0.9rem 2rem; font-size:1rem; }
 
-/* ═══════════════════════════════════════════════════════════════
-   結算
-   ═══════════════════════════════════════════════════════════════ */
+/* ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???   結�?
+   ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???*/
 #screen-result { display:none; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; padding:2rem; text-align:center; }
 #screen-result.active { display:flex; }
 #result-emoji { font-size:5rem; margin-bottom:1rem; animation:resultBounce 0.8s ease-out; }
@@ -653,9 +642,8 @@ button { cursor:pointer; font-family:var(--font-body); }
 .res-power { color:var(--gold); font-size:0.78rem; }
 .ko-tag { background:rgba(192,48,64,0.3); color:var(--red-light); font-size:0.68rem; padding:0.1rem 0.4rem; border-radius:var(--radius-sm); font-weight:700; }
 
-/* ═══════════════════════════════════════════════════════════════
-   Toast & Loading
-   ═══════════════════════════════════════════════════════════════ */
+/* ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???   Toast & Loading
+   ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???*/
 .toast {
   position:fixed; bottom:1.5rem; left:50%;
   transform:translateX(-50%) translateY(80px);
@@ -678,7 +666,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 ::-webkit-scrollbar-track { background:transparent; }
 ::-webkit-scrollbar-thumb { background:var(--text-muted); border-radius:4px; }
 
-/* 新增：燃燒標記 */
+/* ?��?：�??��?�?*/
 .aflame-badge { position:absolute; top:8px; left:8px; background:var(--bg-deep); border:1px solid #e05a00; border-radius:12px; padding:3px 8px; font-size:0.8rem; color:#ff8000; z-index:10; display:flex; align-items:center; gap:4px; box-shadow:0 0 8px rgba(224,90,0,0.5); font-weight:bold; }
 .aflame-count { font-weight:bold; }
 .aflame-count.warning { color:#ffb050; }
@@ -688,7 +676,7 @@ button { cursor:pointer; font-family:var(--font-body); }
 .aflame-token-dot { width:22px; height:22px; border-radius:50%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.2); display:flex; align-items:center; justify-content:center; font-size:0.75rem; color:rgba(255,255,255,0.3); }
 .aflame-token-dot.active { background:rgba(224,90,0,0.3); border-color:#e05a00; color:#ff8000; box-shadow:0 0 6px rgba(224,90,0,0.6); }
 
-/* 新增：計謀標記 */
+/* ?��?：�?謀標�? */
 .scheme-display { display:flex; flex-direction:column; gap:4px; width:100%; margin-top:4px; }
 .scheme-row { display:flex; flex-direction:column; gap:2px; font-size:0.65rem; color:var(--text-secondary); }
 .scheme-stat strong { color:var(--gold); }
@@ -696,11 +684,9 @@ button { cursor:pointer; font-family:var(--font-body); }
 .scheme-token { font-size:0.95rem; line-height:1; }
 .scheme-token.pool { opacity:0.3; filter:grayscale(1); }
 
-/* ═══════════════════════════════════════════════════════════════
-   響應式
-   ═══════════════════════════════════════════════════════════════ */
+/* ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???   ?��?�?   ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???*/
 @media (max-width:1200px) {
-  .game-body { grid-template-columns:220px 1fr 220px 220px; }
+  .game-body { grid-template-columns:260px 1fr 260px 220px; }
 }
 @media (max-width:960px) {
   .game-body { grid-template-columns:1fr 1fr; grid-template-rows:auto auto auto; overflow-y:auto; }
@@ -718,3 +704,40 @@ button { cursor:pointer; font-family:var(--font-body); }
 
 .unleashed-schemes-box { display: flex; gap: 4px; margin-top: 4px; font-size: 1.2rem; }
 .unleashed-scheme-icon { filter: drop-shadow(0 0 4px rgba(255,255,255,0.4)); }
+/* Modal */
+.modal-overlay {
+  position:fixed; top:0; left:0; right:0; bottom:0;
+  background:rgba(0,0,0,0.8);
+  display:flex; justify-content:center; align-items:center;
+  z-index:9999;
+}
+.modal-content {
+  background:var(--bg-card);
+  padding:2rem;
+  border-radius:var(--radius);
+  border:1px solid var(--border);
+  text-align:center;
+  max-width:400px;
+  width:90%;
+  box-shadow:0 10px 30px rgba(0,0,0,0.5);
+}
+.modal-content h3 { color:var(--gold); margin-bottom:0.5rem; }
+.fey-select-options button {
+  background:var(--bg-mid);
+  color:var(--text-main);
+  border:1px solid var(--border);
+  padding:0.8rem 1rem;
+  border-radius:4px;
+  cursor:pointer;
+  transition:all 0.2s;
+}
+.fey-select-options button:hover {
+  background:var(--bg-hover);
+  border-color:var(--gold);
+}
+
+.rotated-180 .card-flip.flipped {
+  transform: rotateY(180deg) rotateZ(180deg);
+}
+
+.deck-insert-img.rotated-180 img { transform: rotate(180deg); }

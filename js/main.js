@@ -51,12 +51,12 @@ const App = (() => {
       if (id === 'btn-confirm-chars') confirmCharSelect();
       if (id === 'btn-swap-order') GameUI.swapDeckOrder();
       if (id === 'btn-confirm-deck-order') confirmDeckOrder();
-      if (id === 'btn-resolve-turn') {
+      if (e.target.closest('#btn-resolve-turn')) {
         if (waitingForBuildPhase) {
           waitingForBuildPhase = false;
           startBuildPhase();
         } else {
-          resolveTurn();
+          try { resolveTurn(); } catch(e) { alert("Error: " + e.message + "\n" + e.stack); }
         }
       }
       if (id === 'btn-confirm-build') GameUI.confirmBuild();
@@ -84,13 +84,28 @@ const App = (() => {
   }
 
   /* ── 開始遊戲 ───────────────────────────────────────────────── */
+  let pendingDeckOrder = null;
   function startGame(deckOrder) {
+    pendingDeckOrder = deckOrder;
+    if (playerFighters.includes('FEY')) {
+      document.getElementById('modal-fey-select').classList.remove('hidden');
+    } else {
+      executeStartGame(-1); // -1 means no player FEY or handled by default
+    }
+  }
+
+  window.confirmFeySelect = function(charIndex) {
+    document.getElementById('modal-fey-select').classList.add('hidden');
+    executeStartGame(charIndex);
+  };
+
+  function executeStartGame(feyCharIndex) {
     try {
-      const state = GameEngine.initGame(playerFighters, cpuFighters, difficulty);
-      GameEngine.setPlayerDeckOrder(deckOrder);
+      const state = GameEngine.initGame(playerFighters, cpuFighters, difficulty, feyCharIndex);
+      GameEngine.setPlayerDeckOrder(pendingDeckOrder);
       GameUI.renderGameScreen();
       refreshDeckDisplay();
-      GameUI.showToast('戰鬥開始！請抽牌', 'info');
+      GameUI.showToast('戰鬥開始！請翻牌', 'info');
       enterWaitForDraw();
     } catch(e) {
       alert('Error in startGame: ' + e.message + '\n' + e.stack);
@@ -144,6 +159,9 @@ const App = (() => {
 
     // 顯示雙方翻出的牌（帶翻轉動畫）
     GameUI.showTurnCards(playerCardId, cpuCardId);
+    
+    // 更新畫面狀態，確保翻轉等特殊UI標籤被套用或移除
+    GameUI.updateGameScreen();
 
     // 啟用結算按鈕
     const resolveBtn = document.getElementById('btn-resolve-turn');
@@ -171,6 +189,33 @@ const App = (() => {
 
     const resolveBtn = document.getElementById('btn-resolve-turn');
     if (resolveBtn) { resolveBtn.disabled = true; resolveBtn.textContent = '等待翻牌…'; }
+
+    if (result.feyRespawn) {
+      if (result.feyRespawn === 'CPU') {
+        const available = GameEngine.getAvailableFeyCharacters('CPU');
+        if (available.length > 0) {
+          GameEngine.respawnFeyCharacter('CPU', available[0].index);
+          GameUI.updateGameScreen();
+          GameUI.updateBattleLog(GameEngine.getState().battleLog);
+        }
+        if (result.done) {
+          setTimeout(() => prepareBuildPhaseTransition(), 1000);
+        } else {
+          setTimeout(() => enterWaitForDraw(), 800);
+        }
+      } else {
+        GameUI.showFeyRespawnModal('PLAYER', () => {
+          GameUI.updateGameScreen();
+          GameUI.updateBattleLog(GameEngine.getState().battleLog);
+          if (result.done) {
+            setTimeout(() => prepareBuildPhaseTransition(), 1000);
+          } else {
+            setTimeout(() => enterWaitForDraw(), 800);
+          }
+        });
+      }
+      return;
+    }
 
     if (result.done) {
       if (result.ko && result.result) {
