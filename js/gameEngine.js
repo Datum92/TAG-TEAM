@@ -401,9 +401,7 @@ const GameEngine = (function() {
     // 7. 直接傷害 (不可格擋)
     function applyDirectDamage(effects, actorName, oppActive, oppPartner, selfFighter, selfPartner, dmgObj, isPlayer) {
       for (const e of effects.filter(ef => ef.type === 'DIRECT_DAMAGE')) {
-        let amt = 0;
-        if (e.amount === 'OPP_HP_MINUS_ONE') amt = oppActive.hp - 1;
-        else amt = e.amount;
+        let amt = e.amount;
         if (e.target === 'SELF') {
           // 自身直接傷害 (Maman Brijit 辣椒朗姆酒)
           if (isPlayer) { dmgObj.pActive += amt; } else { dmgObj.cActive += amt; }
@@ -414,12 +412,16 @@ const GameEngine = (function() {
           log(`💥 ${selfPartner.shortName} 受到 ${amt} 點直接傷害（來自 ${actorName}）`, 'direct');
         } else {
           if (e.target === 'OPP_ACTIVE' || e.target === 'OPP_BOTH') {
-            if (isPlayer) { dmgObj.cActive += amt; } else { dmgObj.pActive += amt; }
-            log(`💥 ${actorName} 對 ${oppActive.shortName} 造成 ${amt} 直接傷害`, 'direct');
+            let amtActive = e.amount === 'OPP_HP_MINUS_ONE' ? Math.max(0, oppActive.hp - 1) : amt;
+            if (isPlayer) { dmgObj.cActive += amtActive; } else { dmgObj.pActive += amtActive; }
+            log(`💥 ${actorName} 對 ${oppActive.shortName} 造成 ${amtActive} 直接傷害`, 'direct');
+            if (e.amount === 'OPP_HP_MINUS_ONE') oppActive.ignoreOtherHpLossAndHeal = true;
           }
           if (e.target === 'OPP_PARTNER' || e.target === 'OPP_BOTH') {
-            if (isPlayer) { dmgObj.cPartner += amt; } else { dmgObj.pPartner += amt; }
-            log(`💥 ${actorName} 對 ${oppPartner.shortName} 造成 ${amt} 直接傷害`, 'direct');
+            let amtPartner = e.amount === 'OPP_HP_MINUS_ONE' ? Math.max(0, oppPartner.hp - 1) : amt;
+            if (isPlayer) { dmgObj.cPartner += amtPartner; } else { dmgObj.pPartner += amtPartner; }
+            log(`💥 ${actorName} 對 ${oppPartner.shortName} 造成 ${amtPartner} 直接傷害`, 'direct');
+            if (e.amount === 'OPP_HP_MINUS_ONE') oppPartner.ignoreOtherHpLossAndHeal = true;
           }
         }
       }
@@ -966,6 +968,13 @@ const GameEngine = (function() {
     function applyFinalHpChanges(fighter, damage, healing) {
       // 瑪曼不死：她HP<=0時不直接跳過，而是檢查是否過KO格複活
       if (fighter.hp <= 0 && fighter.id !== 'MAMAN') return;
+
+      if (fighter.ignoreOtherHpLossAndHeal) {
+        damage = Math.max(0, fighter.hp - 1);
+        healing = 0;
+        fighter.ignoreOtherHpLossAndHeal = false;
+        log(`☠️ ${fighter.shortName} 的其他 HP 損失與治療皆被忽略！`, 'special');
+      }
 
       if (damage > 0) {
         const oldHp = fighter.hp;
