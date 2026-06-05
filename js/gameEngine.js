@@ -282,19 +282,6 @@ const GameEngine = (function() {
       log(`🛡️ 對手 ${cActive.shortName} 成功格擋了攻擊！`, 'block');
     }
 
-    // 5.5 取消對手卡牌 (CANCEL_OPP_CARD) - 必須在攻擊計算前處理
-    let pCardCancelled = pEffectsActive.some(e => e.type === 'CANCEL_OPP_CARD') && cEffectsActive.length > 0;
-    let cCardCancelled = cEffectsActive.some(e => e.type === 'CANCEL_OPP_CARD') && pEffectsActive.length > 0;
-    if (pCardCancelled) {
-      cEffectsActive.length = 0; // 清除CPU效果
-      cHasAttack = false;
-      log(`🃏 ${pActive.shortName} 打出黑公雞！CPU的卡牌被取消！`, 'special');
-    }
-    if (cCardCancelled) {
-      pEffectsActive.length = 0; // 清除玩家效果
-      pHasAttack = false;
-      log(`🃏 CPU ${cActive.shortName} 打出黑公雞！玩家的卡牌被取消！`, 'special');
-    }
 
     // 5.2 預先處理 重定向攻擊 (REDIRECT_ATTACK_TO_OPP_PARTNER)
     pActive.redirectAttack = false; pPartner.redirectAttack = false;
