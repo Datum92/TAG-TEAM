@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tag Team — 自動戰鬥卡牌遊戲</title>
+  <meta name="description" content="Tag Team 桌遊網頁版：策略卡牌遊戲，玩家 vs 電腦，三難度 AI。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ══════════════ 畫面 1：主選單 ══════════════ -->
+<div id="screen-menu" class="screen">
+  <div class="menu-logo">
+    <h1 class="menu-title">TAG TEAM</h1>
+    <p class="menu-subtitle">自動戰鬥卡牌遊戲 · Auto Battler</p>
+  </div>
+  <div class="menu-panel">
+    <div class="difficulty-section">
+      <h3>🤖 電腦難度</h3>
+      <div class="difficulty-btns">
+        <button class="btn-difficulty" data-difficulty="EASY"><span>😊</span><br>簡單</button>
+        <button class="btn-difficulty active" data-difficulty="NORMAL"><span>⚔️</span><br>普通</button>
+        <button class="btn-difficulty" data-difficulty="HARD"><span>💀</span><br>困難</button>
+      </div>
+    </div>
+    <button id="btn-start-game" class="btn-primary">🎮 開始遊戲（選角）</button>
+    <button id="btn-recommended" class="btn-secondary">⭐ 推薦陣容（貞德+鄭一嫂 vs Bödvar+黃飛鴻）</button>
+  </div>
+</div>
+
+<!-- ══════════════ 畫面 2：選角 ══════════════ -->
+<div id="screen-char-select" class="screen">
+  <div class="screen-inner">
+    <div class="screen-header">
+      <h2 class="screen-title">選擇你的隊伍</h2>
+      <p class="screen-hint">請選擇 2 名鬥士（電腦自動分配剩餘）</p>
+    </div>
+    <div id="char-select-grid"></div>
+    <p id="char-select-hint" class="screen-hint">請選擇 2 名鬥士組成隊伍</p>
+    <div class="char-select-footer">
+      <button id="btn-confirm-chars" class="btn-primary" disabled>✅ 確認選角</button>
+      <button onclick="GameUI.showScreen('screen-menu')" class="btn-secondary">← 返回</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ 畫面 3：起始牌序 ══════════════ -->
+<div id="screen-deck-order" class="screen">
+  <div class="screen-inner" style="max-width:800px">
+    <div class="screen-header">
+      <h2 class="screen-title">決定起始牌序</h2>
+      <p class="screen-hint">
+        決定 2 張起始牌哪張先翻出。<br>
+        <strong style="color:var(--gold)">一旦決定，本場牌序永不洗牌。</strong>
+      </p>
+    </div>
+    <div id="deck-order-cards"></div>
+    <div style="text-align:center; margin:1rem 0;">
+      <button id="btn-swap-order" class="btn-secondary" style="max-width:200px">🔄 交換順序</button>
+    </div>
+    <div style="display:flex; gap:1rem; justify-content:center;">
+      <button id="btn-confirm-deck-order" class="btn-primary" style="max-width:220px">⚔️ 確認，開始戰鬥！</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ 畫面 4：主遊戲 ══════════════ -->
+<div id="screen-game" class="screen">
+
+  <!-- 頂部欄 -->
+  <div class="game-header">
+    <span id="round-info" class="round-label">第 1 回合 ⚔️ 戰鬥中</span>
+    <div style="display:flex; gap:0.5rem; align-items:center;">
+      <button id="btn-resolve-turn" class="btn-resolve" disabled>等待翻牌…</button>
+      <button onclick="if(confirm('重新開始？'))location.reload()" class="btn-sm-ghost">🔄 重玩</button>
+    </div>
+  </div>
+
+  <!-- 主體：3 欄 佈局 (CPU鬥士版 | 戰鬥區 | 玩家鬥士版) + 右側日誌 -->
+  <div class="game-body">
+
+    <!-- ── 左側：CPU 鬥士版 ── -->
+    <div class="side-col cpu-col">
+      <div class="team-col-label cpu-label">🤖 電腦</div>
+
+      <!-- CPU Fighter 0 -->
+      <div class="board-container" id="cpu-board-wrap-0">
+        <div class="board-bg"><img class="board-img" src="" alt=""></div>
+        <div class="board-ui">
+          <div class="board-info-bar">
+            <span class="board-fighter-name" id="cpu-name-0">CPU</span>
+            <span class="power-badge" id="cpu-power-badge-0">⚡ -</span>
+            <span class="conc-token-badge" id="cpu-conc-0" style="display:none">🥋</span>
+          </div>
+          <div class="board-tracks">
+            <div class="hp-track-wrap"><span class="track-label">HP</span><div class="hp-track-ui" id="cpu-hp-0"></div></div>
+            <div class="special-track-wrap" id="cpu-special-0"></div>
+          </div>
+        </div>
+        <div class="ko-overlay">💀 KO</div>
+      </div>
+
+      <!-- CPU Fighter 1 -->
+      <div class="board-container" id="cpu-board-wrap-1">
+        <div class="board-bg"><img class="board-img" src="" alt=""></div>
+        <div class="board-ui">
+          <div class="board-info-bar">
+            <span class="board-fighter-name" id="cpu-name-1">CPU</span>
+            <span class="power-badge" id="cpu-power-badge-1">⚡ -</span>
+            <span class="conc-token-badge" id="cpu-conc-1" style="display:none">🥋</span>
+          </div>
+          <div class="board-tracks">
+            <div class="hp-track-wrap"><span class="track-label">HP</span><div class="hp-track-ui" id="cpu-hp-1"></div></div>
+            <div class="special-track-wrap" id="cpu-special-1"></div>
+          </div>
+        </div>
+        <div class="ko-overlay">💀 KO</div>
+      </div>
+
+      <div class="deck-info-bar" id="cpu-deck-info">牌庫資訊…</div>
+    </div>
+
+    <!-- ── 中央：戰鬥區 ── -->
+    <div class="battle-col">
+
+      <!-- CPU 牌庫（顯示不可點） -->
+      <div class="battle-deck-row">
+        <div class="deck-side-label cpu-label-sm">電腦牌庫</div>
+        <div class="fight-deck-clickable cpu-deck" id="cpu-fight-deck-clickable">
+          <div class="card-placeholder"><img src="assets/牌背_鬥士能力牌.png" alt="牌背"></div>
+        </div>
+      </div>
+
+      <!-- CPU 出牌槽 -->
+      <div class="card-slots-row">
+        <div class="card-slot-wrap">
+          <div class="slot-label cpu-label-sm">電腦出牌</div>
+          <div class="card-slot" id="cpu-current-card">
+            <div class="card-placeholder"><img src="assets/牌背_鬥士能力牌.png" alt="牌背"></div>
+          </div>
+        </div>
+
+        <!-- 行動說明 -->
+        <div id="action-banner" class="action-banner">
+          <div class="battle-hint-text" id="battle-hint">點擊你的牌庫翻牌開始戰鬥</div>
+        </div>
+
+        <!-- 玩家出牌槽 -->
+        <div class="card-slot-wrap">
+          <div class="slot-label player-label-sm">玩家出牌</div>
+          <div class="card-slot" id="player-current-card">
+            <div class="card-placeholder"><img src="assets/牌背_鬥士能力牌.png" alt="牌背"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 玩家牌庫（可點擊翻牌） -->
+      <div class="battle-deck-row">
+        <div class="deck-side-label player-label-sm">玩家牌庫（點擊翻牌）</div>
+        <div class="fight-deck-clickable player-deck" id="player-fight-deck-clickable">
+          <div class="card-placeholder"><img src="assets/牌背_鬥士能力牌.png" alt="牌背"></div>
+        </div>
+      </div>
+
+    </div><!-- /.battle-col -->
+
+    <!-- ── 右側：玩家鬥士版 ── -->
+    <div class="side-col player-col">
+      <div class="team-col-label player-label">👤 玩家</div>
+
+      <!-- Player Fighter 0 -->
+      <div class="board-container" id="player-board-wrap-0">
+        <div class="board-bg"><img class="board-img" src="" alt=""></div>
+        <div class="board-ui">
+          <div class="board-info-bar">
+            <span class="board-fighter-name" id="player-name-0">玩家</span>
+            <span class="power-badge" id="player-power-badge-0">⚡ -</span>
+            <span class="conc-token-badge" id="player-conc-0" style="display:none">🥋</span>
+          </div>
+          <div class="board-tracks">
+            <div class="hp-track-wrap"><span class="track-label">HP</span><div class="hp-track-ui" id="player-hp-0"></div></div>
+            <div class="special-track-wrap" id="player-special-0"></div>
+          </div>
+        </div>
+        <div class="ko-overlay">💀 KO</div>
+      </div>
+
+      <!-- Player Fighter 1 -->
+      <div class="board-container" id="player-board-wrap-1">
+        <div class="board-bg"><img class="board-img" src="" alt=""></div>
+        <div class="board-ui">
+          <div class="board-info-bar">
+            <span class="board-fighter-name" id="player-name-1">玩家</span>
+            <span class="power-badge" id="player-power-badge-1">⚡ -</span>
+            <span class="conc-token-badge" id="player-conc-1" style="display:none">🥋</span>
+          </div>
+          <div class="board-tracks">
+            <div class="hp-track-wrap"><span class="track-label">HP</span><div class="hp-track-ui" id="player-hp-1"></div></div>
+            <div class="special-track-wrap" id="player-special-1"></div>
+          </div>
+        </div>
+        <div class="ko-overlay">💀 KO</div>
+      </div>
+
+      <div class="deck-info-bar" id="player-deck-info">牌庫資訊…</div>
+    </div>
+
+    <!-- ── 最右：戰鬥日誌 ── -->
+    <div class="log-panel">
+      <div class="log-panel-title">📜 戰鬥日誌</div>
+      <div id="battle-log"></div>
+    </div>
+
+  </div><!-- /.game-body -->
+</div><!-- /#screen-game -->
+
+<!-- ══════════════ 畫面 5：構築階段 ══════════════ -->
+<div id="screen-build" class="screen">
+  <div class="screen-inner build-screen-inner">
+    <div class="screen-header">
+      <h2 class="screen-title">🔨 構築階段</h2>
+      <p class="screen-hint">
+        抽出 3 張牌 → 選 1 張插入戰鬥牌庫（原有順序不變）<br>
+        剩餘 2 張以你選擇的順序放回構築牌庫底部
+      </p>
+    </div>
+
+    <div class="build-layout">
+      <!-- 左：抽到的牌 -->
+      <div class="build-left">
+        <h3 class="build-section-title">📋 抽到的 3 張牌（選 1 張）</h3>
+        <div id="drawn-cards-container" class="drawn-cards-container"></div>
+        <div class="return-section">
+          <h3 class="build-section-title" style="font-size:0.9rem; margin-top:1rem">🔄 剩餘 2 張放回順序</h3>
+          <div id="return-order-container"><p class="hint-text">先選擇一張牌</p></div>
+        </div>
+      </div>
+
+      <!-- 右：插入位置 -->
+      <div class="build-right">
+        <h3 class="build-section-title">📌 戰鬥牌庫（點▼選插入位置）</h3>
+        <div id="deck-insert-container"><p class="hint-text">先選擇要插入的牌</p></div>
+      </div>
+    </div>
+
+    <div class="build-confirm-bar">
+      <button id="btn-confirm-build" class="btn-primary" disabled>✅ 確認插入，繼續戰鬥</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ 畫面 6：勝負 ══════════════ -->
+<div id="screen-result" class="screen">
+  <div id="result-emoji">🎉</div>
+  <h2 id="result-title" class="result-title win">玩家獲勝！</h2>
+  <p id="result-reason" style="font-size:1rem; color:var(--text-secondary); margin-bottom:1.5rem"></p>
+  <div id="result-fighter-status"></div>
+  <div style="display:flex; gap:1rem; margin-top:1.5rem; justify-content:center;">
+    <button id="btn-restart" class="btn-primary" style="max-width:200px">🔄 重新遊玩</button>
+    <button onclick="GameUI.showScreen('screen-game')" class="btn-secondary" style="max-width:200px">📜 檢視戰鬥日誌</button>
+    <button onclick="GameUI.showScreen('screen-menu')" class="btn-secondary" style="max-width:200px">🏠 主選單</button>
+  </div>
+</div>
+
+<!-- 全域元件 -->
+<div id="toast" class="toast"></div>
+<div id="loading-overlay" class="loading-overlay">
+  <span class="loading-text">處理中…</span>
+</div>
+
+<!-- JS（依賴順序）-->
+<script src="js/gameData.js"></script>
+<script src="js/gameEngine.js"></script>
+<script src="js/aiEngine.js"></script>
+<script src="js/gameUI.js"></script>
+<script src="js/main.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "JOAN-01": {
+    "md": "獲得 1 神諭。",
+    "js": "{ type: 'DIVINE_VOICE', amount: 1 },"
+  }
+}
