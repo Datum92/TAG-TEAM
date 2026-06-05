@@ -571,15 +571,15 @@ const GameEngine = (function() {
           tgt.power = Math.max(0, tgt.power - e.amount);
           log(`💪 ${tgt.shortName} 失去 ${e.amount} 力量（現 ${tgt.power}）`, 'special');
         }
-        if (e.type === 'HEAL_PARTNER_BY_SPIRITS') {
-          const amt = (activeFighter.feySpirits || 0) * (e.multiplier || 1);
-          log(`✨ ${activeFighter.shortName} 消耗妖精湯治癒夥伴 ${amt} HP！`, 'special');
+                if (e.type === 'HEAL_PARTNER_BY_SPIRITS') {
+          const amt = (active.feySpirits || 0) * (e.multiplier || 1);
+          log(`🧚${active.shortName} 消耗妖精湯治療夥伴 ${amt} HP！`, 'special');
           flat.push({ type: 'HEAL', target: 'PARTNER', amount: amt });
         }
         if (e.type === 'ATTACK_WITH_SPIRIT_BONUS') {
-          const bonus = (activeFighter.feySpirits || 0);
-          log(`✨ 精靈風暴！精魂使攻擊力增加 ${bonus} 點！`, 'special');
-          flat.push({ type: 'ATTACK', target: 'OPP_ACTIVE', powerOverride: activeFighter.power + bonus });
+          const bonus = (active.feySpirits || 0);
+          log(`🌪️精魂風暴！精魂使攻擊力增加 ${bonus} 點！`, 'special');
+          flat.push({ type: 'ATTACK', target: 'OPP_ACTIVE', powerOverride: active.power + bonus });
         }
         if (e.type === 'TRANSFER_POWER') {
           const transferAmt = Math.min(active.power, e.amount);
@@ -1005,15 +1005,15 @@ const GameEngine = (function() {
             log(`💪 ${active.shortName} 格擋成功！力量提升至夥伴等級（現 ${active.power}）`, 'block');
           }
         }
-        if (e.type === 'HEAL_PARTNER_BY_SPIRITS') {
-          const amt = (activeFighter.feySpirits || 0) * (e.multiplier || 1);
-          log(`✨ ${activeFighter.shortName} 消耗妖精湯治癒夥伴 ${amt} HP！`, 'special');
+                if (e.type === 'HEAL_PARTNER_BY_SPIRITS') {
+          const amt = (active.feySpirits || 0) * (e.multiplier || 1);
+          log(`🧚${active.shortName} 消耗妖精湯治療夥伴 ${amt} HP！`, 'special');
           flat.push({ type: 'HEAL', target: 'PARTNER', amount: amt });
         }
         if (e.type === 'ATTACK_WITH_SPIRIT_BONUS') {
-          const bonus = (activeFighter.feySpirits || 0);
-          log(`✨ 精靈風暴！精魂使攻擊力增加 ${bonus} 點！`, 'special');
-          flat.push({ type: 'ATTACK', target: 'OPP_ACTIVE', powerOverride: activeFighter.power + bonus });
+          const bonus = (active.feySpirits || 0);
+          log(`🌪️精魂風暴！精魂使攻擊力增加 ${bonus} 點！`, 'special');
+          flat.push({ type: 'ATTACK', target: 'OPP_ACTIVE', powerOverride: active.power + bonus });
         }
         if (e.type === 'TRANSFER_POWER') {
           if (active.power > 0) {
