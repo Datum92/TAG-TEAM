@@ -213,11 +213,39 @@ const GameUI = (() => {
     }
   }
 
+  function playFighterBoardDamageVisualEffect({ fighterBoardElement, damageText }) {
+    fighterBoardElement.classList.remove('fighter-board-hit', 'fighter-board-damage-flash');
+    void fighterBoardElement.offsetWidth;
+    fighterBoardElement.classList.add('fighter-board-hit', 'fighter-board-damage-flash');
+    
+    const floatEl = document.createElement('div');
+    floatEl.className = 'damage-number-float';
+    floatEl.textContent = damageText;
+    fighterBoardElement.appendChild(floatEl);
+    
+    setTimeout(() => {
+      if (floatEl.parentNode) floatEl.parentNode.removeChild(floatEl);
+    }, 1000);
+  }
+
   function renderFighterBoardUI(wrapperId, fighter, sideState, side, idx) {
     const wrap = document.getElementById(wrapperId);
     if (!wrap) return;
     const def = GAME_DATA.FIGHTERS[fighter.id];
     if (!def) return;
+
+    // --- 視覺效果：HP下降時觸發受擊動畫 ---
+    const prevHpAttr = wrap.getAttribute('data-prev-hp');
+    const prevHp = prevHpAttr !== null ? parseInt(prevHpAttr, 10) : fighter.maxHp;
+    if (fighter.hp < prevHp) {
+      const damage = prevHp - fighter.hp;
+      playFighterBoardDamageVisualEffect({
+        fighterBoardElement: wrap,
+        damageText: `-${damage}`
+      });
+    }
+    wrap.setAttribute('data-prev-hp', fighter.hp);
+    // ------------------------------------
 
     wrap.classList.toggle('ko', fighter.isKO);
     wrap.classList.toggle('transformed', fighter.isTransformed || false);
@@ -305,16 +333,27 @@ const GameUI = (() => {
   }
 
   function renderHpTrackUI(container, fighter) {
-    container.innerHTML = '';
     const maxHp = fighter.maxHp;
+    if (container.children.length === maxHp + 1) {
+      for (let hp = maxHp; hp >= 0; hp--) {
+        const cell = container.children[maxHp - hp];
+        cell.className = 'hp-cell';
+        if (hp === 0) cell.classList.add(fighter.id === 'FEY' ? 'spirit-cell' : 'ko-cell');
+        if (hp === fighter.hp) cell.classList.add('current');
+        if (hp > 0 && hp <= fighter.hp) cell.classList.add('filled');
+        cell.textContent = hp > 0 ? hp : (fighter.id === 'FEY' ? '魂' : 'KO');
+      }
+      return;
+    }
+    container.innerHTML = '';
     // 依序渲染 HP 格子，從 MaxHP 排到 1，最後加上 KO
     for (let hp = maxHp; hp >= 0; hp--) {
       const cell = document.createElement('div');
       cell.className = 'hp-cell';
-      if (hp === 0) cell.classList.add('ko-cell');
+      if (hp === 0) cell.classList.add(fighter.id === 'FEY' ? 'spirit-cell' : 'ko-cell');
       if (hp === fighter.hp) cell.classList.add('current');
       if (hp > 0 && hp <= fighter.hp) cell.classList.add('filled');
-      cell.textContent = hp > 0 ? hp : 'KO';
+      cell.textContent = hp > 0 ? hp : (fighter.id === 'FEY' ? '魂' : 'KO');
       container.appendChild(cell);
     }
   }
@@ -574,6 +613,104 @@ const GameUI = (() => {
     insertPos: 0, returnOrder: [], fightDeck: [], onConfirm: null,
   };
 
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function renderBuildStatusPanels() {
+    const state = GameEngine.getState();
+    renderBuildTeamStatus('build-player-status', state?.player, '玩家');
+    renderBuildTeamStatus('build-cpu-status', state?.cpu, '電腦');
+  }
+
+  function renderBuildTeamStatus(containerId, sideState, label) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    if (!sideState || !sideState.fighters) {
+      container.innerHTML = '';
+      return;
+    }
+
+    container.innerHTML = `
+      <div class="build-status-label">${label}</div>
+      <div class="build-status-cards">
+        ${sideState.fighters.map(fighter => renderBuildFighterStatusCard(fighter)).join('')}
+      </div>`;
+  }
+
+  function renderBuildFighterStatusCard(fighter) {
+    const def = GAME_DATA.FIGHTERS[fighter.id] || {};
+    const hpLabel = fighter.id === 'FEY' && fighter.hp <= 0
+      ? '精魂'
+      : `${Math.max(0, fighter.hp)}/${fighter.maxHp}`;
+    const chips = getBuildStatusChips(fighter);
+    const chipHtml = chips.length
+      ? chips.map(chip => `<span class="build-status-chip ${chip.type || ''}">${escapeHtml(chip.label)}</span>`).join('')
+      : '<span class="build-status-empty">無標記</span>';
+
+    return `
+      <div class="build-status-card ${fighter.isKO || fighter.isIncinerated ? 'danger' : ''}">
+        <div class="build-status-card-head">
+          <span class="build-status-name" style="color:${def.accentColor || 'var(--gold)'}">${escapeHtml(def.name || fighter.shortName || fighter.id)}</span>
+        </div>
+        <div class="build-status-stats">
+          <span>HP <b>${escapeHtml(hpLabel)}</b></span>
+          <span>力量 <b>${fighter.power}</b></span>
+        </div>
+        <div class="build-status-chips">${chipHtml}</div>
+      </div>`;
+  }
+
+  function getBuildStatusChips(fighter) {
+    const chips = [];
+    const add = (label, type = '') => chips.push({ label, type });
+
+    if (fighter.isIncinerated) add('焚滅', 'danger');
+    if (fighter.isKO && fighter.id !== 'FEY') add('KO', 'danger');
+    if (fighter.id === 'FEY' && fighter.hp <= 0) add('精魂狀態', 'spirit');
+    if (fighter.hasSheriffToken) add('警長標記', 'sheriff');
+    if (fighter.golemProtectToken) add('魔像守護', 'guard');
+    if ((fighter.aflameTokens || 0) > 0) add(`燃燒 x${fighter.aflameTokens}`, fighter.aflameTokens >= 4 ? 'danger' : 'fire');
+    if (fighter.hasConcentrationToken) add('專注標記', 'focus');
+    if (fighter.spiritTranceActive) add('靈體恍惚', 'curse');
+    if (fighter.golemReanimationActive) add('再活化待發', 'guard');
+
+    if (fighter.id === 'FEY') {
+      const names = ['Redcap', 'Leshi', 'Green Man'];
+      add(`當前 ${names[fighter.feyActiveCharacter] || '未知'}`, 'fey');
+      add(`精魂 ${fighter.feySpirits || 0}/4`, 'fey');
+      if (fighter.feyNeedsCharacterChoice) add('待選角色', 'warning');
+    }
+
+    if (fighter.id === 'MEPHISTO' && fighter.serpentVisible) {
+      add(fighter.serpentVisible === 'BLACK' ? '黑蛇' : '白蛇', 'serpent');
+    }
+
+    if (fighter.id === 'JOAN') {
+      const divineLabels = ['光環', '右上', '底部', '左下'];
+      add(`神諭 ${fighter.divineVoicePosition}: ${divineLabels[fighter.divineVoicePosition] || '未知'}`, 'divine');
+    }
+
+    if (fighter.id === 'BODVAR') {
+      if (fighter.isTransformed) {
+        add('熊型態', 'rage');
+      } else {
+        add(`怒氣 ${fighter.rageLevel || 0}/7`, 'rage');
+      }
+    }
+
+    if (fighter.id === 'CHING') add(`船艦 ${fighter.ships || 0}/20`, 'fleet');
+    if (fighter.id === 'WONG' && (fighter.concentrationAvailable || 0) > 0) add(`可用專注 x${fighter.concentrationAvailable}`, 'focus');
+    if (fighter.id === 'MILADY' && (fighter.plantedSchemes || []).length > 0) add(`已埋計謀 x${fighter.plantedSchemes.length}`, 'scheme');
+
+    return chips;
+  }
+
   function renderBuildPhase(drawnCards, currentFightDeck, onConfirm) {
     showScreen('screen-build');
     buildPhaseData.drawnCards = [...drawnCards];
@@ -582,6 +719,7 @@ const GameUI = (() => {
     buildPhaseData.returnOrder = [];
     buildPhaseData.fightDeck = [...currentFightDeck];
     buildPhaseData.onConfirm = onConfirm;
+    renderBuildStatusPanels();
     renderDrawnCards();
     renderDeckInsertUI();
     updateBuildConfirmBtn();

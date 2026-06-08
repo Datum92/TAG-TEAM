@@ -230,12 +230,16 @@
 <!-- ══════════════ 畫面 5：構築階段 ══════════════ -->
 <div id="screen-build" class="screen">
   <div class="screen-inner build-screen-inner">
-    <div class="screen-header">
-      <h2 class="screen-title">🔨 構築階段</h2>
-      <p class="screen-hint">
-        抽出 3 張牌 → 選 1 張插入戰鬥牌庫（原有順序不變）<br>
-        剩餘 2 張以你選擇的順序放回構築牌庫底部
-      </p>
+    <div class="screen-header build-top-row">
+      <div id="build-player-status" class="build-status-side build-status-player" aria-label="玩家隊伍狀態"></div>
+      <div class="build-title-center">
+        <h2 class="screen-title">🔨 構築階段</h2>
+        <p class="screen-hint">
+          抽出 3 張牌 → 選 1 張插入戰鬥牌庫（原有順序不變）<br>
+          剩餘 2 張以你選擇的順序放回構築牌庫底部
+        </p>
+      </div>
+      <div id="build-cpu-status" class="build-status-side build-status-cpu" aria-label="電腦隊伍狀態"></div>
     </div>
 
     <div class="build-layout">

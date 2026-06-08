@@ -13,6 +13,12 @@ const GameEngine = (function() {
     }
   }
 
+  const FEY_CHARACTERS = [
+    { name: 'Redcap', maxHp: 3, startPowerTarget: 'PARTNER' },
+    { name: 'Leshi', maxHp: 4, startPowerTarget: 'PARTNER' },
+    { name: 'Green Man', maxHp: 5, startPowerTarget: 'SELF' },
+  ];
+
   // ── 創建初始狀態 ──
   function createInitialState(pId1, pId2, cId1, cId2) {
     function createFighterState(id) {
@@ -24,6 +30,8 @@ const GameEngine = (function() {
         maxHp: def.maxHp,
         power: def.basePower,
         isKO: false,
+        stopSpaces: def.stopSpaces ? [...def.stopSpaces] : [],
+        healthTrackIcons: def.healthTrackIcons ? def.healthTrackIcons.map(icon => ({ ...icon })) : [],
         // 特殊角色數值
         divineVoicePosition: 0,  // Joan
         rageLevel: 0,            // Bödvar
@@ -69,6 +77,7 @@ const GameEngine = (function() {
         feyActiveCharacter: 0, // 0:Redcap, 1:Leshi, 2:Green Man
         feyHpTracks: [3, 4, 5],
         feySpirits: 1,
+        feyCardsFlipped: def.id === 'FEY' ? [] : undefined,
       };
     }
 
@@ -87,30 +96,174 @@ const GameEngine = (function() {
   // ── 輔助：攤平與條件評估 ──
   // 注意：為解決鄭一嫂艦隊累加問題，SHIPS 將在這裡按順序立即結算，
   // 這樣後續的 IF_SHIPS_RANGE 才能讀取到正確的船艦數量。
+  function getFeyFlippedEffects(cardId) {
+    if (cardId === 'FEY-04') {
+      return [
+        { type: 'ATTACK', target: 'OPP_ACTIVE' },
+        { type: 'PARTNER_ATTACK', target: 'OPP_ACTIVE' },
+      ];
+    }
+    if (cardId === 'FEY-07') {
+      return [
+        { type: 'GAIN_POWER', target: 'SELF', amount: 1 },
+        { type: 'GAIN_POWER', target: 'PARTNER', amount: 1 },
+      ];
+    }
+    if (cardId === 'FEY-10') {
+      return [{ type: 'HEAL', target: 'BOTH', amount: 3 }];
+    }
+    return null;
+  }
+
+  function applyFeyFlippedCard(card, activeFighter) {
+    if (!card || !activeFighter || activeFighter.id !== 'FEY') return card;
+    if (!activeFighter.feyCardsFlipped || !activeFighter.feyCardsFlipped.includes(card.id)) return card;
+
+    const flippedEffects = getFeyFlippedEffects(card.id);
+    if (!flippedEffects) return card;
+
+    return {
+      ...card,
+      name: `${card.name}（翻面）`,
+      effects: flippedEffects,
+    };
+  }
+
+  function recordFeySummonFlip(card, activeFighter) {
+    if (!card || !activeFighter || activeFighter.id !== 'FEY') return;
+    const bonusEffects = (card.effects || [])
+      .filter(e => e.type === 'ON_BLOCK_SUCCESS')
+      .flatMap(e => e.effects || []);
+    if (!bonusEffects.some(e => e.type === 'FEY_SUMMON')) return;
+
+    if (!activeFighter.feyCardsFlipped) activeFighter.feyCardsFlipped = [];
+    if (!activeFighter.feyCardsFlipped.includes(card.id)) {
+      activeFighter.feyCardsFlipped.push(card.id);
+      log(`🧚 ${activeFighter.shortName} 的 ${card.name} 成功格擋，卡牌翻面；新效果從下次打出開始生效。`, 'special');
+    }
+  }
+
+  function takeSheriffToken(activeFighter) {
+    const allFighters = [...state.player.fighters, ...state.cpu.fighters];
+    const holders = allFighters.filter(f => f.hasSheriffToken);
+
+    allFighters.forEach(f => {
+      f.hasSheriffToken = f === activeFighter;
+    });
+
+    if (holders.length === 0) {
+      log(`🤠 ${activeFighter.shortName} 拿取了警長標記！`, 'special');
+      return;
+    }
+
+    if (holders.length === 1 && holders[0] === activeFighter) {
+      log(`🤠 ${activeFighter.shortName} 保有警長標記！`, 'special');
+      return;
+    }
+
+    log(`🤠 ${activeFighter.shortName} 從 ${holders.map(f => f.shortName).join('、')} 身上拿取了警長標記！`, 'special');
+  }
+
+  function getFeyCharacterConfig(index) {
+    return FEY_CHARACTERS[index] || FEY_CHARACTERS[0];
+  }
+
+  function isFeyAllSpirits(fey) {
+    return fey && fey.id === 'FEY' && fey.feyHpTracks && fey.feyHpTracks.every(hp => hp <= 0);
+  }
+
+  function syncFeyActiveHp(fey) {
+    if (!fey || fey.id !== 'FEY' || !fey.feyHpTracks) return;
+    if (fey.hp > 0) {
+      fey.feyHpTracks[fey.feyActiveCharacter] = fey.hp;
+    }
+  }
+
+  function applyFeyStartSpaceEffect(fey, partner, reasonString) {
+    if (!fey || fey.id !== 'FEY') return;
+    const config = getFeyCharacterConfig(fey.feyActiveCharacter);
+    const target = config.startPowerTarget === 'PARTNER' ? partner : fey;
+    if (!target) return;
+
+    target.power += 1;
+    if (reasonString) {
+      log(`🧚 ${reasonString}：${config.name} 起始格效果，${target.shortName} 獲得 1 力量（現有 ${target.power}）！`, 'special');
+    }
+  }
+
+  function setFeyActiveCharacter(fey, index, partner, reasonString) {
+    if (!fey || fey.id !== 'FEY') return;
+    const safeIndex = FEY_CHARACTERS[index] ? index : 0;
+    const config = getFeyCharacterConfig(safeIndex);
+
+    fey.feyActiveCharacter = safeIndex;
+    fey.hp = config.maxHp;
+    fey.maxHp = config.maxHp;
+    fey.feyHpTracks[safeIndex] = config.maxHp;
+    fey.isKO = false;
+    fey.feyNeedsCharacterChoice = false;
+
+    log(`🧚 ${fey.shortName} 選擇 ${config.name} 出戰，生命值為 ${config.maxHp} HP。`, 'special');
+    applyFeyStartSpaceEffect(fey, partner, reasonString);
+  }
+
+  function setupFeySide(sideState, selectedIndex) {
+    const fey = sideState.fighters.find(f => f.id === 'FEY');
+    if (!fey) return;
+
+    const partner = sideState.fighters.find(f => f.id !== 'FEY');
+    fey.feyHpTracks = FEY_CHARACTERS.map(c => c.maxHp);
+    fey.feySpirits = 1;
+    fey.feyNeedsCharacterChoice = false;
+    fey.feyLegendLoss = false;
+    setFeyActiveCharacter(fey, selectedIndex, partner, '遊戲開始');
+  }
+
+  function setupWildBunchSide(sideState) {
+    const wild = sideState.fighters.find(f => f.id === 'WILD');
+    if (!wild) return;
+
+    const partner = sideState.fighters.find(f => f.id !== 'WILD');
+    if (!partner) return;
+
+    partner.power += 1;
+    log(`🤠 荒野幫鬥士板開局效果：${partner.shortName} 獲得 1 力量（現有 ${partner.power}）！`, 'special');
+  }
+
+  function markFeyCharacterAsSpirit(fey) {
+    if (!fey || fey.id !== 'FEY' || !fey.feyHpTracks) return;
+    const config = getFeyCharacterConfig(fey.feyActiveCharacter);
+
+    fey.feyHpTracks[fey.feyActiveCharacter] = 0;
+    fey.hp = 0;
+    fey.feySpirits = Math.min(4, 1 + fey.feyHpTracks.filter(hp => hp <= 0).length);
+    fey.feyNeedsCharacterChoice = fey.feyHpTracks.some(hp => hp > 0);
+    fey.isKO = false;
+    log(`🧚 ${config.name} 生命耗盡，成為精魂！精魂數量增加至 ${fey.feySpirits}/4。`, 'special');
+  }
+
   function flattenEffects(effects, activeFighter, sideState, oppActive) {
     const flat = [];
     for (const e of effects) {
       if (e.type === 'WILD_CORRUPTED_LAWMAN') {
-        // oppActive is passed in directly
         if (activeFighter.hasSheriffToken) {
           log(`🤠 ${activeFighter.shortName} 將警長標記交給對手並發動攻擊！`, 'special');
           activeFighter.hasSheriffToken = false;
           oppActive.hasSheriffToken = true;
           flat.push({ type: 'ATTACK', target: 'OPP_ACTIVE' });
-        } else if (oppActive.hasSheriffToken) {
-          log(`🤠 對手擁有警長標記！對手獲得 1 力量，${activeFighter.shortName} 收回標記並獲得 1 力量！`, 'special');
-          oppActive.power += 1;
-          activeFighter.power += 1;
-          oppActive.hasSheriffToken = false;
-          activeFighter.hasSheriffToken = true;
+        } else {
+          const oppSide = sideState === state.player ? state.cpu : state.player;
+          const sheriffHolder = oppSide.fighters.find(f => f.hasSheriffToken);
+          if (sheriffHolder) {
+            log(`🤠 對手 ${sheriffHolder.shortName} 擁有警長標記！對手獲得 1 力量，${activeFighter.shortName} 收回標記並獲得 1 力量！`, 'special');
+            sheriffHolder.power += 1;
+            activeFighter.power += 1;
+            sheriffHolder.hasSheriffToken = false;
+            activeFighter.hasSheriffToken = true;
+          }
         }
       } else if (e.type === 'TAKE_SHERIFF_TOKEN') {
-        // oppActive is passed in directly
-        if (oppActive.hasSheriffToken) {
-           log(`🤠 ${activeFighter.shortName} 從對手身上奪回了警長標記！`, 'special');
-           oppActive.hasSheriffToken = false;
-           activeFighter.hasSheriffToken = true;
-        }
+        takeSheriffToken(activeFighter);
       } else if (e.type === 'WILD_ARMORY_KEYS') {
         const pPartner = sideState.fighters.find(f => f.id !== activeFighter.id);
         const myFighters = [activeFighter];
@@ -139,13 +292,11 @@ const GameEngine = (function() {
           }
         }
       } else if (e.type === 'WILD_GATLING_GUN') {
-        const targetSide = sideState === state.player ? state.cpu : state.player;
-        targetSide.fighters.forEach(f => {
-          if (!f.isKO) {
-            log(`🔫 加特林機槍掃射！${f.shortName} 受到 1 點直接傷害！`, 'special');
-            f.hp = Math.max(0, f.hp - 1);
-          }
-        });
+        if (activeFighter.hasSheriffToken) {
+          flat.push({ type: 'ATTACK', target: 'OPP_BOTH' });
+          flat.push({ type: 'WILD_GATLING_SELF_DAMAGE_ON_SUCCESS' });
+          log(`🔫 ${activeFighter.shortName} 發動警長的私人加特林機槍，攻擊兩名對手！`, 'special');
+        }
       } else if (e.type === 'GOLEM_REANIMATION') {
         activeFighter.golemReanimationActive = true;
         log(`⚡ ${activeFighter.shortName} 發動了再活化！他的下一張卡牌能力將結算兩次！`, 'special');
@@ -215,11 +366,18 @@ const GameEngine = (function() {
         log(`☠️ ${activeFighter.shortName} 施展下地獄！若本回合落敗，對手將一同陪葬！`, 'special');
         activeFighter.mepDragToHell = true;
       } else if (e.type === 'MEP_FURY_OF_DAMNED') {
-        const amt = 4;
-        flat.push({ type: 'DIRECT_DAMAGE', target: 'OPP_ACTIVE', amount: amt });
-        log(`🔥 亡者怒吼！${activeFighter.shortName} 造成 ${amt} 點直接傷害！`, 'attack');
+        flat.push(e);
       } else if (e.type === 'MEP_SOUL_SIPHON') {
         // Handled elsewhere
+      } else if (e.type === 'HEAL_PARTNER_BY_SPIRITS') {
+        const spirits = activeFighter.feySpiritsAtTurnStart ?? activeFighter.feySpirits ?? 0;
+        const amt = spirits * (e.multiplier || 1);
+        log(`🧚${activeFighter.shortName} 消耗妖精湯治療夥伴 ${amt} HP！`, 'special');
+        flat.push({ type: 'HEAL', target: 'PARTNER', amount: amt });
+      } else if (e.type === 'ATTACK_WITH_SPIRIT_BONUS') {
+        const bonus = activeFighter.feySpiritsAtTurnStart ?? activeFighter.feySpirits ?? 0;
+        log(`🌪️精魂風暴！精魂使攻擊力增加 ${bonus} 點！`, 'special');
+        flat.push({ type: 'ATTACK', target: 'OPP_ACTIVE', powerOverride: activeFighter.power + bonus });
       } else if (e.type === 'IF_HP_EXACT') {
         // 米萊狄：若HP=N (延遲至傷害結算後處理)
         flat.push(e);
@@ -244,14 +402,20 @@ const GameEngine = (function() {
   }
 
   // ── 核心：結算回合 ──
-  function resolveTurn(state, pCard, cCard) {
+  function resolveTurn(state, pCard, cCard, options = {}) {
     if (!state.unleashedSchemes) state.unleashedSchemes = { p: [], c: [] };
     state.unleashedSchemes.p = [];
     state.unleashedSchemes.c = [];
     const p = state.player;
     const c = state.cpu;
     let dmg = { pActive: 0, pPartner: 0, cActive: 0, cPartner: 0 };
+    let directDmg = { pActive: 0, pPartner: 0, cActive: 0, cPartner: 0 };
     let heal = { pActive: 0, pPartner: 0, cActive: 0, cPartner: 0 };
+    const pMode = options.pMode || 'normal';
+    const cMode = options.cMode || 'normal';
+    const pIsPassive = pMode === 'passive';
+    const cIsPassive = cMode === 'passive';
+    const passiveContext = options.passiveContext || {};
 
     // 1. 確認出牌目標
     const pActiveIndex = p.fighters.findIndex(f => f.id === pCard.owner);
@@ -264,6 +428,9 @@ const GameEngine = (function() {
     const cActive = c.fighters[cActiveIndex];
     const cPartner = c.fighters[cPartnerIndex];
 
+    if (!pIsPassive) pCard = applyFeyFlippedCard(pCard, pActive);
+    if (!cIsPassive) cCard = applyFeyFlippedCard(cCard, cActive);
+
     log(`▶ 玩家 ${pActive.shortName} 打出：[${pCard.name}]`, 'normal');
     log(`▶ 對手 ${cActive.shortName} 打出：[${cCard.name}]`, 'normal');
 
@@ -273,8 +440,8 @@ const GameEngine = (function() {
 
 
     // 2.5 提前處理 CANCEL_OPP_CARD，避免在攤平時(如荒野幫傳遞標記)執行了被取消的效果
-    const pHasCancel = pCard.effects && pCard.effects.some(e => e.type === 'CANCEL_OPP_CARD');
-    const cHasCancel = cCard.effects && cCard.effects.some(e => e.type === 'CANCEL_OPP_CARD');
+    const pHasCancel = !pIsPassive && pCard.effects && pCard.effects.some(e => e.type === 'CANCEL_OPP_CARD');
+    const cHasCancel = !cIsPassive && cCard.effects && cCard.effects.some(e => e.type === 'CANCEL_OPP_CARD');
     if (pHasCancel && cCard.effects && cCard.effects.length > 0) {
       log(`🃏 ${pActive.shortName} 打出黑公雞/纏繞！CPU的卡牌被取消！`, 'special');
       cCard = { ...cCard, effects: [] };
@@ -283,9 +450,22 @@ const GameEngine = (function() {
       log(`🃏 CPU ${cActive.shortName} 打出黑公雞/纏繞！玩家的卡牌被取消！`, 'special');
       pCard = { ...pCard, effects: [] };
     }
+
+    function checkFeyLegendLoss(card, activeFighter) {
+      if (!activeFighter || activeFighter.id !== 'FEY') return;
+      const hasLegendLossCheck = card.effects && card.effects.some(e => e.type === 'CHECK_FEY_LOSS');
+      if (hasLegendLossCheck && isFeyAllSpirits(activeFighter)) {
+        activeFighter.feyLegendLoss = true;
+        log(`🧚 ${activeFighter.shortName} 在回合開始時已全員成為精魂，傳奇終將逝去！`, 'special');
+      }
+    }
+
+    if (!pIsPassive) checkFeyLegendLoss(pCard, pActive);
+    if (!cIsPassive) checkFeyLegendLoss(cCard, cActive);
+
     // 3. 攤平卡牌效果 (此時 SHIPS 數量會被正確累加)
-    const pEffectsActive = flattenEffects(pCard.effects, pActive, p, cActive);
-    const cEffectsActive = flattenEffects(cCard.effects, cActive, c, pActive);
+    const pEffectsActive = pIsPassive ? [] : flattenEffects(pCard.effects, pActive, p, cActive);
+    const cEffectsActive = cIsPassive ? [] : flattenEffects(cCard.effects, cActive, c, pActive);
 
     function processConcentration(active, oppActive, effects) {
       const idx = effects.findIndex(e => e.type === 'CONCENTRATION_ACTION');
@@ -299,14 +479,14 @@ const GameEngine = (function() {
         }
       }
     }
-    processConcentration(pActive, cActive, pEffectsActive);
-    processConcentration(cActive, pActive, cEffectsActive);
+    if (!pIsPassive) processConcentration(pActive, cActive, pEffectsActive);
+    if (!cIsPassive) processConcentration(cActive, pActive, cEffectsActive);
 
     // 4. 解析基本動作
-    let pHasAttack = checkEffects(pEffectsActive);
-    let cHasAttack = checkEffects(cEffectsActive);
-    let pHasBlock = pEffectsActive.some(e => e.type === 'BLOCK');
-    let cHasBlock = cEffectsActive.some(e => e.type === 'BLOCK');
+    let pHasAttack = pIsPassive ? !!passiveContext.pHasAttack : checkEffects(pEffectsActive);
+    let cHasAttack = cIsPassive ? !!passiveContext.cHasAttack : checkEffects(cEffectsActive);
+    let pHasBlock = pIsPassive ? !!passiveContext.pHasBlock : pEffectsActive.some(e => e.type === 'BLOCK');
+    let cHasBlock = cIsPassive ? !!passiveContext.cHasBlock : cEffectsActive.some(e => e.type === 'BLOCK');
 
     let pBlockSuccess = false;
     let cBlockSuccess = false;
@@ -334,7 +514,7 @@ const GameEngine = (function() {
         }
       }
     }
-    if (cBlockSuccess) {
+    if (cBlockSuccess && !cIsPassive) {
       for (const e of cEffectsActive.filter(ef => ef.type === 'ON_BLOCK_SUCCESS')) {
         if (e.effects && e.effects.some(ef => ef.type === 'REDIRECT_ATTACK_TO_OPP_PARTNER')) {
           pActive.redirectAttack = true;
@@ -356,7 +536,7 @@ const GameEngine = (function() {
     }
 
     // 6. 計算攻擊傷害 (如果沒被格擋，或是被重定向)
-    if (pHasAttack && (!cBlockSuccess || pActive.redirectAttack)) {
+    if (!pIsPassive && pHasAttack && (!cBlockSuccess || pActive.redirectAttack)) {
       log(`🎯 DEBUG: 準備計算 ${pActive.shortName} 傷害`, 'system');
       for (const e of pEffectsActive.filter(ef => ef.type === 'ATTACK' || ef.type === 'PARTNER_ATTACK')) {
         let amt = e.type === 'ATTACK' ? (e.powerOverride !== undefined ? e.powerOverride : pActive.power) : pPartner.power;
@@ -424,7 +604,7 @@ const GameEngine = (function() {
         }
       }
     }
-    if (cHasAttack && (!pBlockSuccess || cActive.redirectAttack)) {
+    if (!cIsPassive && cHasAttack && (!pBlockSuccess || cActive.redirectAttack)) {
       for (const e of cEffectsActive.filter(ef => ef.type === 'ATTACK' || ef.type === 'PARTNER_ATTACK')) {
         let amt = e.type === 'ATTACK' ? (e.powerOverride !== undefined ? e.powerOverride : cActive.power) : cPartner.power;
 
@@ -493,17 +673,17 @@ const GameEngine = (function() {
     }
 
     // 6.5 靈體恍惚被攻擊懲罰 (不可格擋)
-    if (pHasAttack && cActive.spiritTranceActive) {
+    if (!pIsPassive && pHasAttack && cActive.spiritTranceActive) {
       const attacksOnActive = pEffectsActive.some(ef => (ef.type === 'ATTACK' || ef.type === 'PARTNER_ATTACK') && ef.target === 'OPP_ACTIVE');
       if (attacksOnActive) {
-        dmg.cActive += 2;
+        directDmg.cActive += 2;
         log(`💥 CPU ${cActive.shortName} 因為靈體恍惚狀態，受到攻擊產生 2 點額外直接傷害！`, 'direct');
       }
     }
-    if (cHasAttack && pActive.spiritTranceActive) {
+    if (!cIsPassive && cHasAttack && pActive.spiritTranceActive) {
       const attacksOnActive = cEffectsActive.some(ef => (ef.type === 'ATTACK' || ef.type === 'PARTNER_ATTACK') && ef.target === 'OPP_ACTIVE');
       if (attacksOnActive) {
-        dmg.pActive += 2;
+        directDmg.pActive += 2;
         log(`💥 ${pActive.shortName} 因為靈體恍惚狀態，受到攻擊產生 2 點額外直接傷害！`, 'direct');
       }
     }
@@ -536,8 +716,28 @@ const GameEngine = (function() {
         }
       }
     }
-    applyDirectDamage(pEffectsActive, pActive.shortName, cActive, cPartner, pActive, pPartner, dmg, true);
-    applyDirectDamage(cEffectsActive, cActive.shortName, pActive, pPartner, cActive, cPartner, dmg, false);
+
+    function applyMephistoFuryOfDamned(effects, active, opponentCard, opponentActive, dmgObj, isPlayer) {
+      if (!effects.some(ef => ef.type === 'MEP_FURY_OF_DAMNED')) return;
+
+      if (opponentCard && opponentCard.isStarting) {
+        const amt = 4;
+        if (isPlayer) {
+          dmgObj.cActive += amt;
+        } else {
+          dmgObj.pActive += amt;
+        }
+        log(`🔥 受詛者之怒！${active.shortName} 因 ${opponentActive.shortName} 打出起始卡，造成 ${amt} 點直接傷害！`, 'direct');
+      } else {
+        log(`🔥 ${active.shortName} 的受詛者之怒未觸發：對手未打出起始卡。`, 'special');
+      }
+    }
+
+    applyMephistoFuryOfDamned(pEffectsActive, pActive, cCard, cActive, directDmg, true);
+    applyMephistoFuryOfDamned(cEffectsActive, cActive, pCard, pActive, directDmg, false);
+
+    applyDirectDamage(pEffectsActive, pActive.shortName, cActive, cPartner, pActive, pPartner, directDmg, true);
+    applyDirectDamage(cEffectsActive, cActive.shortName, pActive, pPartner, cActive, cPartner, directDmg, false);
 
     // 8. 專注行動 (黃飛鴻)
     for (const e of pEffectsActive.filter(ef => ef.type === 'RETRIEVE_CONCENTRATION')) {
@@ -597,16 +797,6 @@ const GameEngine = (function() {
           tgt.power = Math.max(0, tgt.power - e.amount);
           log(`💪 ${tgt.shortName} 失去 ${e.amount} 力量（現 ${tgt.power}）`, 'special');
         }
-                if (e.type === 'HEAL_PARTNER_BY_SPIRITS') {
-          const amt = (active.feySpirits || 0) * (e.multiplier || 1);
-          log(`🧚${active.shortName} 消耗妖精湯治療夥伴 ${amt} HP！`, 'special');
-          flat.push({ type: 'HEAL', target: 'PARTNER', amount: amt });
-        }
-        if (e.type === 'ATTACK_WITH_SPIRIT_BONUS') {
-          const bonus = (active.feySpirits || 0);
-          log(`🌪️精魂風暴！精魂使攻擊力增加 ${bonus} 點！`, 'special');
-          flat.push({ type: 'ATTACK', target: 'OPP_ACTIVE', powerOverride: active.power + bonus });
-        }
         if (e.type === 'TRANSFER_POWER') {
           const transferAmt = Math.min(active.power, e.amount);
           if (transferAmt > 0) {
@@ -634,13 +824,13 @@ const GameEngine = (function() {
     applyPowerEffects(cEffectsActive, cActive, cPartner);
 
     // 10c2. 被格擋獎勵 (ON_BLOCKED - 米萊狄)
-    if (pHasAttack && cBlockSuccess) {
+    if (!pIsPassive && pHasAttack && cBlockSuccess) {
       for (const e of pEffectsActive.filter(ef => ef.type === 'ON_BLOCKED')) {
         applyBlockBonus(e.effects, pActive, pPartner, heal, dmg, 'p');
         log(`🎭 ${pActive.shortName} 攻擊被格擋，觸發獎勵！`, 'special');
       }
     }
-    if (cHasAttack && pBlockSuccess) {
+    if (!cIsPassive && cHasAttack && pBlockSuccess) {
       for (const e of cEffectsActive.filter(ef => ef.type === 'ON_BLOCKED')) {
         applyBlockBonus(e.effects, cActive, cPartner, heal, dmg, 'c');
         log(`🎭 CPU ${cActive.shortName} 攻擊被格擋，觸發獎勵！`, 'special');
@@ -648,25 +838,27 @@ const GameEngine = (function() {
     }
 
     // 11. 格擋成功獎勵 (ON_BLOCK_SUCCESS)
-    if (pBlockSuccess) {
+    if (pBlockSuccess && !pIsPassive) {
       for (const e of pEffectsActive.filter(ef => ef.type === 'ON_BLOCK_SUCCESS')) {
         applyBlockBonus(e.effects, pActive, pPartner, heal, dmg, 'p');
       }
+      recordFeySummonFlip(pCard, pActive);
     }
-    if (cBlockSuccess) {
+    if (cBlockSuccess && !cIsPassive) {
       for (const e of cEffectsActive.filter(ef => ef.type === 'ON_BLOCK_SUCCESS')) {
         applyBlockBonus(e.effects, cActive, cPartner, heal, dmg, 'c');
       }
+      recordFeySummonFlip(cCard, cActive);
     }
 
     // 10c3. 受到攻擊時觸發 (ON_SELF_ATTACKED - 米萊狄帶著微笑刺上一刀)
-    if (cHasAttack && !pBlockSuccess) {
+    if (!cIsPassive && cHasAttack && !pBlockSuccess) {
       for (const e of pEffectsActive.filter(ef => ef.type === 'ON_SELF_ATTACKED')) {
         log(`🎭 ${pActive.shortName} 受到攻擊，觸發計謀！`, 'special');
         applyScheme(pActive, pPartner, cActive, cPartner, dmg, heal, 'p');
       }
     }
-    if (pHasAttack && !cBlockSuccess) {
+    if (!pIsPassive && pHasAttack && !cBlockSuccess) {
       for (const e of cEffectsActive.filter(ef => ef.type === 'ON_SELF_ATTACKED')) {
         log(`🎭 CPU ${cActive.shortName} 受到攻擊，觸發計謀！`, 'special');
         applyScheme(cActive, cPartner, pActive, pPartner, dmg, heal, 'c');
@@ -674,15 +866,33 @@ const GameEngine = (function() {
     }
 
     // 10c. 攻擊成功獎勵 (ON_ATTACK_SUCCESS)
-    if (pHasAttack && !cBlockSuccess) {
+    if (!pIsPassive && pHasAttack && !cBlockSuccess) {
       for (const e of pEffectsActive.filter(ef => ef.type === 'ON_ATTACK_SUCCESS')) {
         applyBlockBonus(e.effects, pActive, pPartner, heal, dmg, 'p');
       }
     }
-    if (cHasAttack && !pBlockSuccess) {
+    if (!cIsPassive && cHasAttack && !pBlockSuccess) {
       for (const e of cEffectsActive.filter(ef => ef.type === 'ON_ATTACK_SUCCESS')) {
         applyBlockBonus(e.effects, cActive, cPartner, heal, dmg, 'c');
       }
+    }
+
+    function applyWildGatlingSelfDamage(effects, active, dmgObj, prefix) {
+      if (!effects.some(ef => ef.type === 'WILD_GATLING_SELF_DAMAGE_ON_SUCCESS')) return;
+
+      if (prefix === 'p') {
+        dmgObj.pActive += 1;
+      } else {
+        dmgObj.cActive += 1;
+      }
+      log(`🔫 ${active.shortName} 的加特林機槍攻擊成功，自己受到 1 點直接傷害！`, 'direct');
+    }
+
+    if (!pIsPassive && pHasAttack && !cBlockSuccess) {
+      applyWildGatlingSelfDamage(pEffectsActive, pActive, directDmg, 'p');
+    }
+    if (!cIsPassive && cHasAttack && !pBlockSuccess) {
+      applyWildGatlingSelfDamage(cEffectsActive, cActive, directDmg, 'c');
     }
 
     // 12. 神諭軌跡一般推進（DIVINE_VOICE）
@@ -809,14 +1019,14 @@ const GameEngine = (function() {
     for (const e of pEffectsActive.filter(ef => ef.type === 'EXECUTION')) {
       if (cActive.hp <= 4 && cActive.hp > 0) {
         const execDmg = cActive.hp;
-        dmg.cActive += execDmg;
+        directDmg.cActive += execDmg;
         log(`⚔️ ${pActive.shortName} 處決！${cActive.shortName} 剩餘 ${cActive.hp} HP，造成 ${execDmg} 直接傷害！`, 'direct');
       }
     }
     for (const e of cEffectsActive.filter(ef => ef.type === 'EXECUTION')) {
       if (pActive.hp <= 4 && pActive.hp > 0) {
         const execDmg = pActive.hp;
-        dmg.pActive += execDmg;
+        directDmg.pActive += execDmg;
         log(`⚔️ CPU ${cActive.shortName} 處決！${pActive.shortName} 剩餘 ${pActive.hp} HP，造成 ${execDmg} 直接傷害！`, 'direct');
       }
     }
@@ -844,48 +1054,10 @@ const GameEngine = (function() {
     }
 
     // 14. 結算與終止檢查
-    // 記錄米萊狄的前一回合 HP
-    const miladyFighters = [...p.fighters, ...c.fighters].filter(f => f.id === 'MILADY');
-    miladyFighters.forEach(f => { f.prevHp = f.hp; });
-
-    applyFinalHpChanges(pActive, dmg.pActive, heal.pActive);
-    applyFinalHpChanges(pPartner, dmg.pPartner, heal.pPartner);
-    applyFinalHpChanges(cActive, dmg.cActive, heal.cActive);
-    applyFinalHpChanges(cPartner, dmg.cPartner, heal.cPartner);
-
-    // 14b. 米萊狄 HP 軌跡触發式發動計謀（依鬥士板圖第 12、14《8 位置）
-    // HP 軌跡圖示位置：12HP格、8HP格、2HP格
-    const MILADY_SCHEME_TRIGGERS = [12, 8, 2];
-    for (const milady of miladyFighters) {
-      if (milady.hp <= 0) continue; // 已KO不觸發
-      const prevHp = milady.prevHp;
-      const currHp = milady.hp;
-      const isPlayer = p.fighters.includes(milady);
-      const miladyPartner = isPlayer
-        ? p.fighters.find(f => f.id !== 'MILADY')
-        : c.fighters.find(f => f.id !== 'MILADY');
-      const miladyOppActive = isPlayer ? cActive : pActive;
-      const miladyOppPartner = isPlayer ? cPartner : pPartner;
-      const prefix = isPlayer ? 'p' : 'c';
-
-      for (const trigger of MILADY_SCHEME_TRIGGERS) {
-        if (milady.hp <= 0) break; // 若在前面的計謀(mini-phase)中被KO，不再觸發後續計謀
-
-        // 標記從 trigger 之上經過或落到 trigger
-        if (prevHp > trigger && currHp <= trigger) {
-          log(`🃏 ${milady.shortName} HP 過經 ${trigger} 格，觸發軌跡圖示：發動計謀！`, 'special');
-          // 用臨時的傷害/治療物件，在 mini-phase 結算
-          const miniDmg = { pActive: 0, pPartner: 0, cActive: 0, cPartner: 0 };
-          const miniHeal = { pActive: 0, pPartner: 0, cActive: 0, cPartner: 0 };
-          applyScheme(milady, miladyPartner, miladyOppActive, miladyOppPartner, miniDmg, miniHeal, prefix);
-          // 套用 mini-phase 結果
-          applyFinalHpChanges(pActive, miniDmg.pActive, miniHeal.pActive);
-          applyFinalHpChanges(pPartner, miniDmg.pPartner, miniHeal.pPartner);
-          applyFinalHpChanges(cActive, miniDmg.cActive, miniHeal.cActive);
-          applyFinalHpChanges(cPartner, miniDmg.cPartner, miniHeal.cPartner);
-        }
-      }
-    }
+    applyFinalHpChanges(pActive, dmg.pActive, directDmg.pActive, heal.pActive);
+    applyFinalHpChanges(pPartner, dmg.pPartner, directDmg.pPartner, heal.pPartner);
+    applyFinalHpChanges(cActive, dmg.cActive, directDmg.cActive, heal.cActive);
+    applyFinalHpChanges(cPartner, dmg.cPartner, directDmg.cPartner, heal.cPartner);
 
     // 15. 結算延後條件效果 (IF_HP_EXACT 等)
     // 這些效果會在所有傷害與治療結算完畢後，檢查最終的 HP
@@ -917,12 +1089,10 @@ const GameEngine = (function() {
 
     // 15.5 Mephisto 蛇標記翻面 (FLIP_SERPENT)
     for (const e of pEffectsActive.filter(ef => ef.type === 'FLIP_SERPENT')) {
-      pActive.serpentVisible = pActive.serpentVisible === 'WHITE' ? 'BLACK' : 'WHITE';
-      log(`🐍 ${pActive.shortName} 的蛇標記翻面了！現在可見的是：${pActive.serpentVisible === 'WHITE' ? '白蛇 (輔助)' : '黑蛇 (攻擊)'}`, 'special');
+      flipSerpentToken(pActive, pActive.shortName);
     }
     for (const e of cEffectsActive.filter(ef => ef.type === 'FLIP_SERPENT')) {
-      cActive.serpentVisible = cActive.serpentVisible === 'WHITE' ? 'BLACK' : 'WHITE';
-      log(`🐍 CPU ${cActive.shortName} 的蛇標記翻面了！現在可見的是：${cActive.serpentVisible === 'WHITE' ? '白蛇 (輔助)' : '黑蛇 (攻擊)'}`, 'special');
+      flipSerpentToken(cActive, `CPU ${cActive.shortName}`);
     }
 
     // 16. 處決 (EXECUTION)
@@ -930,14 +1100,14 @@ const GameEngine = (function() {
       if (cActive.hp <= 4 && cActive.hp > 0) {
         const execDmg = cActive.hp;
         log(`💀 ${pActive.shortName} 發動處刑！${cActive.shortName} 回合結束時僅剩 ${cActive.hp} HP，受到 ${execDmg} 處刑傷害！`, 'direct');
-        applyFinalHpChanges(cActive, execDmg, 0);
+        applyFinalHpChanges(cActive, 0, execDmg, 0);
       }
     }
     for (const e of cEffectsActive.filter(ef => ef.type === 'EXECUTION')) {
       if (pActive.hp <= 4 && pActive.hp > 0) {
         const execDmg = pActive.hp;
         log(`💀 CPU ${cActive.shortName} 發動處刑！${pActive.shortName} 回合結束時僅剩 ${pActive.hp} HP，受到 ${execDmg} 處刑傷害！`, 'direct');
-        applyFinalHpChanges(pActive, execDmg, 0);
+        applyFinalHpChanges(pActive, 0, execDmg, 0);
       }
     }
 
@@ -946,7 +1116,7 @@ const GameEngine = (function() {
       f.loggedInvincible = false;
     });
 
-    return { pEffectsActive, cEffectsActive };
+    return { pEffectsActive, cEffectsActive, pHasAttack, cHasAttack, pHasBlock, cHasBlock };
 
     // ── 內部輔助函數 ──
     function applyHealEffects(effectsList, active, partner, healObj, prefix) {
@@ -977,6 +1147,9 @@ const GameEngine = (function() {
             active.hp = Math.min(active.maxHp, active.hp + healAmount);
             log(`🐍 靈魂虹吸！${active.shortName} 吸收了對手攻擊，治癒 ${healAmount} HP！`, 'heal');
           }
+        }
+        if (e.type === 'TAKE_SHERIFF_TOKEN') {
+          takeSheriffToken(active);
         }
         if (e.type === 'DIVINE_VOICE') {
           const sideState = prefix === 'p' ? state.player : state.cpu;
@@ -1030,16 +1203,6 @@ const GameEngine = (function() {
             active.power = partner.power;
             log(`💪 ${active.shortName} 格擋成功！力量提升至夥伴等級（現 ${active.power}）`, 'block');
           }
-        }
-                if (e.type === 'HEAL_PARTNER_BY_SPIRITS') {
-          const amt = (active.feySpirits || 0) * (e.multiplier || 1);
-          log(`🧚${active.shortName} 消耗妖精湯治療夥伴 ${amt} HP！`, 'special');
-          flat.push({ type: 'HEAL', target: 'PARTNER', amount: amt });
-        }
-        if (e.type === 'ATTACK_WITH_SPIRIT_BONUS') {
-          const bonus = (active.feySpirits || 0);
-          log(`🌪️精魂風暴！精魂使攻擊力增加 ${bonus} 點！`, 'special');
-          flat.push({ type: 'ATTACK', target: 'OPP_ACTIVE', powerOverride: active.power + bonus });
         }
         if (e.type === 'TRANSFER_POWER') {
           if (active.power > 0) {
@@ -1119,20 +1282,96 @@ const GameEngine = (function() {
       }
     }
 
-    function applyFinalHpChanges(fighter, damage, healing) {
+    function flipSerpentToken(fighter, sourceLabel) {
+      if (!fighter || fighter.id !== 'MEPHISTO') return;
+      fighter.serpentVisible = fighter.serpentVisible === 'WHITE' ? 'BLACK' : 'WHITE';
+      const visibleName = fighter.serpentVisible === 'WHITE' ? '白蛇 (輔助)' : '黑蛇 (攻擊)';
+      log(`🐍 ${sourceLabel || fighter.shortName} 的蛇標記翻面了！現在可見的是：${visibleName}`, 'special');
+    }
+
+    function getMovedHealthTrackIcons(fighter, oldHp, newHp) {
+      if (!fighter || oldHp === newHp) return [];
+
+      const movingDown = newHp < oldHp;
+      const icons = (fighter.healthTrackIcons || []).filter(icon => {
+        if (icon.form === 'HUMAN' && fighter.isTransformed) return false;
+        if (icon.form === 'BEAR' && !fighter.isTransformed) return false;
+        return movingDown
+          ? oldHp > icon.hp && newHp <= icon.hp
+          : oldHp < icon.hp && newHp >= icon.hp;
+      });
+
+      if (fighter.id === 'FEY' && newHp === fighter.maxHp && oldHp < fighter.maxHp) {
+        icons.push({ hp: fighter.maxHp, type: 'FEY_START_SPACE' });
+      }
+
+      return icons.sort((a, b) => movingDown ? b.hp - a.hp : a.hp - b.hp);
+    }
+
+    function triggerHealthTrackIcons(fighter, oldHp, newHp) {
+      const icons = getMovedHealthTrackIcons(fighter, oldHp, newHp);
+      if (icons.length === 0) return;
+
+      for (const icon of icons) {
+        if (fighter.hp <= 0 && fighter.id !== 'MAMAN') break;
+        applyHealthTrackIcon(fighter, icon);
+      }
+    }
+
+    function applyHealthTrackIcon(fighter, icon) {
+      const sideState = state.player.fighters.includes(fighter) ? state.player : state.cpu;
+      const partner = sideState.fighters.find(f => f !== fighter);
+
+      if (icon.type === 'GAIN_POWER') {
+        const target = icon.target === 'PARTNER' ? partner : fighter;
+        if (!target) return;
+        target.power = Math.max(0, target.power + (icon.amount || 1));
+        log(`✨ ${fighter.shortName} 生命軌經過 ${icon.hp} 格，${target.shortName} 獲得 ${icon.amount || 1} 力量（現 ${target.power}）`, 'special');
+        return;
+      }
+
+      if (icon.type === 'FEY_START_SPACE') {
+        applyFeyStartSpaceEffect(fighter, partner, '妖精族恢復至起始生命格');
+        return;
+      }
+
+      if (icon.type === 'FLIP_SERPENT') {
+        flipSerpentToken(fighter, `${fighter.shortName} 生命軌 ${icon.hp} 格`);
+        return;
+      }
+
+      if (icon.type === 'UNLEASH_SCHEME' && fighter.id === 'MILADY') {
+        const isPlayer = state.player.fighters.includes(fighter);
+        const prefix = isPlayer ? 'p' : 'c';
+        const miladyOppActive = isPlayer ? cActive : pActive;
+        const miladyOppPartner = isPlayer ? cPartner : pPartner;
+        log(`🃏 ${fighter.shortName} 生命軌經過 ${icon.hp} 格，觸發計謀！`, 'special');
+
+        const miniDmg = { pActive: 0, pPartner: 0, cActive: 0, cPartner: 0 };
+        const miniHeal = { pActive: 0, pPartner: 0, cActive: 0, cPartner: 0 };
+        applyScheme(fighter, partner, miladyOppActive, miladyOppPartner, miniDmg, miniHeal, prefix);
+        applyFinalHpChanges(pActive, miniDmg.pActive, 0, miniHeal.pActive);
+        applyFinalHpChanges(pPartner, miniDmg.pPartner, 0, miniHeal.pPartner);
+        applyFinalHpChanges(cActive, miniDmg.cActive, 0, miniHeal.cActive);
+        applyFinalHpChanges(cPartner, miniDmg.cPartner, 0, miniHeal.cPartner);
+      }
+    }
+
+    function applyFinalHpChanges(fighter, attackDamage, directDamage, healing) {
       // 瑪曼不死：她HP<=0時不直接跳過，而是檢查是否過KO格複活
       if (fighter.hp <= 0 && fighter.id !== 'MAMAN') return;
 
       const oldHpForTriggers = fighter.hp;
-      if (damage > 0 && fighter.golemProtectToken && !fighter.hasGolemPresence) {
+      if (attackDamage > 0 && fighter.golemProtectToken && !fighter.hasGolemPresence) {
           log(`🛡️ ${fighter.shortName} 受魔像守護保護，免疫攻擊！並交還標記。`, 'special');
           fighter.golemProtectToken = false;
-          damage = 0;
+          attackDamage = 0;
           // Return token to Golem
           const sideState = state.player.fighters.includes(fighter) ? state.player : state.cpu;
           const golem = sideState.fighters.find(f => f.id === 'GOLEM');
           if (golem) golem.golemProtectToken = true;
       }
+      let damage = attackDamage + directDamage;
       
       if (fighter.ignoreAllDamageAndHeal) {
         damage = 0;
@@ -1150,26 +1389,53 @@ const GameEngine = (function() {
         log(`☠️ ${fighter.shortName} 的其他 HP 損失與治療皆被忽略！`, 'special');
       }
 
-      if (damage > 0) {
-        const oldHp = fighter.hp;
-        let newHp = Math.max(0, oldHp - damage);
+      function applyStopSpaces(oldHp, targetHp) {
+        if (!fighter.stopSpaces || fighter.stopSpaces.length === 0 || oldHp === targetHp) return targetHp;
 
-        // 停止格機制
-        if (fighter.stopSpaces && fighter.stopSpaces.length > 0) {
+        if (targetHp < oldHp) {
           const sortedStops = [...fighter.stopSpaces].sort((a,b)=>b-a);
           for (const stopHp of sortedStops) {
-            // 如果原本大於停止格，且傷害會導致小於或等於停止格，則停在停止格
-            if (oldHp > stopHp && newHp <= stopHp) {
-              newHp = stopHp;
+            if (oldHp > stopHp && targetHp <= stopHp) {
               log(`🛑 ${fighter.shortName} 抵達停止格！生命值停留在 ${stopHp}`, 'special');
-              break;
+              return stopHp;
             }
           }
         }
 
+        const sortedStops = [...fighter.stopSpaces].sort((a,b)=>a-b);
+        for (const stopHp of sortedStops) {
+          if (oldHp < stopHp && targetHp >= stopHp) {
+            log(`🛑 ${fighter.shortName} 抵達停止格！生命值停留在 ${stopHp}`, 'special');
+            return stopHp;
+          }
+        }
+
+        return targetHp;
+      }
+
+      const netDamage = Math.max(0, damage - healing);
+      const netHealing = Math.max(0, healing - damage);
+
+      if (netDamage > 0) {
+        const oldHp = fighter.hp;
+        const targetHp = Math.max(0, oldHp - netDamage);
+        const newHp = applyStopSpaces(oldHp, targetHp);
         const actualDamage = oldHp - newHp;
         fighter.hp = newHp;
-        log(`🩸 ${fighter.shortName} 失去 ${actualDamage} HP (剩餘 ${fighter.hp})`, 'normal');
+        if (actualDamage > 0) {
+          log(`🩸 ${fighter.shortName} 失去 ${actualDamage} HP (剩餘 ${fighter.hp})`, 'normal');
+        }
+        syncFeyActiveHp(fighter);
+      } else if (netHealing > 0 && fighter.hp > 0) {
+        const oldHp = fighter.hp;
+        const targetHp = Math.min(fighter.maxHp, oldHp + netHealing);
+        const newHp = applyStopSpaces(oldHp, targetHp);
+        const actualHealing = newHp - oldHp;
+        fighter.hp = newHp;
+        if (actualHealing > 0) {
+          log(`💖 ${fighter.shortName} 恢復 ${actualHealing} HP (現有 ${fighter.hp})`, 'heal');
+        }
+        syncFeyActiveHp(fighter);
       }
 
       // 瑪曼布莉吉特 不死機制
@@ -1180,30 +1446,17 @@ const GameEngine = (function() {
         fighter.hp = 4; // 復活後 HP 回到 4 HP 格
         log(`✨ ${fighter.shortName} 復活！HP 回到 4，力量 +1（現 ${fighter.power}）`, 'special');
       }
-      
-      if (fighter.hp > 0 && healing > 0) {
-        fighter.hp = Math.min(fighter.maxHp, fighter.hp + healing);
-        log(`💖 ${fighter.shortName} 恢復 ${healing} HP (現有 ${fighter.hp})`, 'heal');
+
+      if (fighter.id === 'FEY' && fighter.hp <= 0 && oldHpForTriggers > 0) {
+        markFeyCharacterAsSpirit(fighter);
       }
 
-      if (fighter.id === 'GOLEM') {
-        const checkPoints = [20, 15, 10];
-        for (let cp of checkPoints) {
-          if (oldHpForTriggers > cp && fighter.hp <= cp) {
-            fighter.power += 1;
-            log(`⚙️ [備註: 觸發格] 魔像的生命值到達或經過了 ${cp}！觸發效果：力量+1 (現有 ${fighter.power})`, 'special');
-          }
-        }
-      }
-      
-      if (fighter.id === 'FEY' && fighter.hp === fighter.maxHp && oldHpForTriggers < fighter.maxHp) {
-        const sideState = state.player.fighters.includes(fighter) ? state.player : state.cpu;
-        const partner = sideState.fighters.find(f => f.id !== 'FEY');
-        applyFeyPowerBonus(fighter, partner, '妖精族恢復至起始生命格');
-      }
+      triggerHealthTrackIcons(fighter, oldHpForTriggers, fighter.hp);
 
       if (fighter.hp <= 0) {
-        log(`💀 ${fighter.shortName} 已經倒下！`, 'normal');
+        if (fighter.id !== 'FEY') {
+          log(`💀 ${fighter.shortName} 已經倒下！`, 'normal');
+        }
       }
     }
 
@@ -1299,7 +1552,7 @@ const GameEngine = (function() {
   }
 
 
-  function initGame(pIds, cIds, difficulty) {
+  function initGame(pIds, cIds, difficulty, feyCharIndex = 0) {
     state = createInitialState(pIds[0], pIds[1], cIds[0], cIds[1]);
     state.difficulty = difficulty;
     state.round = 1;
@@ -1331,13 +1584,10 @@ const GameEngine = (function() {
     ];
     if (Math.random() > 0.5) state.cpu.fightDeck.reverse();
       
-      [state.player, state.cpu].forEach(sideState => {
-        const fey = sideState.fighters.find(f => f.id === 'FEY');
-        if (fey) {
-          const partner = sideState.fighters.find(f => f.id !== 'FEY');
-          applyFeyPowerBonus(fey, partner, '遊戲開始！妖精族初始選擇角色');
-        }
-      });
+      setupFeySide(state.player, feyCharIndex >= 0 ? feyCharIndex : 0);
+      setupFeySide(state.cpu, 0);
+      setupWildBunchSide(state.player);
+      setupWildBunchSide(state.cpu);
 
     return state;
   }
@@ -1387,8 +1637,9 @@ const GameEngine = (function() {
           const oldHp = target.hp;
           target.hp = Math.min(target.maxHp, target.hp + amount);
           log(`💚 即時獎勵：${target.shortName} 恢復了 ${amount} HP (現有 ${target.hp})`, 'special');
+          syncFeyActiveHp(target);
           if (target.id === 'FEY' && target.hp === target.maxHp && oldHp < target.maxHp) {
-              applyFeyPowerBonus(target, sideState.fighters.find(f => f.id !== 'FEY'), '妖精族恢復至起始生命格');
+              applyFeyStartSpaceEffect(target, sideState.fighters.find(f => f.id !== 'FEY'), '妖精族恢復至起始生命格');
           }
         }
       }
@@ -1422,22 +1673,29 @@ const GameEngine = (function() {
       }
     }
 
-    state.player.fighters.forEach(f => f.isKO = f.hp <= 0);
-    state.cpu.fighters.forEach(f => f.isKO = f.hp <= 0);
+    state.player.fighters.forEach(f => f.isKO = f.id === 'FEY' ? !!f.feyLegendLoss : f.hp <= 0);
+    state.cpu.fighters.forEach(f => f.isKO = f.id === 'FEY' ? !!f.feyLegendLoss : f.hp <= 0);
     
     // Fey Folk Respawn Check
     const pFey = state.player.fighters.find(f => f.id === 'FEY');
     const cFey = state.cpu.fighters.find(f => f.id === 'FEY');
 
-    if (pFey && pFey.hp <= 0 && pFey.feyHpTracks.some(hp => hp > 0)) {
+    if (pFey && pFey.feyLegendLoss) {
+      return { done: true, ko: true, result: { winner: 'CPU', reason: '妖精族全員成為精魂，傳奇終將逝去' } };
+    }
+    if (cFey && cFey.feyLegendLoss) {
+      return { done: true, ko: true, result: { winner: 'PLAYER', reason: '對手妖精族全員成為精魂，傳奇終將逝去' } };
+    }
+
+    if (pFey && pFey.feyNeedsCharacterChoice) {
       return { done: state.turn >= state.player.fightDeck.length - 1, ko: false, feyRespawn: 'PLAYER' };
     }
-    if (cFey && cFey.hp <= 0 && cFey.feyHpTracks.some(hp => hp > 0)) {
+    if (cFey && cFey.feyNeedsCharacterChoice) {
       return { done: state.turn >= state.player.fightDeck.length - 1, ko: false, feyRespawn: 'CPU' };
     }
 
-    const pAnyKO = state.player.fighters.some(f => f.hp <= 0);
-    const cAnyKO = state.cpu.fighters.some(f => f.hp <= 0);
+    const pAnyKO = state.player.fighters.some(f => f.id === 'FEY' ? !!f.feyLegendLoss : f.hp <= 0);
+    const cAnyKO = state.cpu.fighters.some(f => f.id === 'FEY' ? !!f.feyLegendLoss : f.hp <= 0);
 
     // 焼滅引起的 KO 優先判定(不算平局)
     const pIncinerated = state.player.fighters.some(f => f.isIncinerated);
@@ -1457,7 +1715,17 @@ const GameEngine = (function() {
     return { done: false };
   }
 
+  function canReanimateCard(card) {
+    return !(card.effects || []).some(e => e.type === 'REMOVE_SELF_CARD');
+  }
+
   function doResolveTurn() {
+    [...state.player.fighters, ...state.cpu.fighters].forEach(f => {
+      if (f.id === 'FEY') {
+        f.feySpiritsAtTurnStart = f.feySpirits || 0;
+      }
+    });
+
     const pCardId = state.player.fightDeck[state.turn];
     const cCardId = state.cpu.fightDeck[state.turn];
     let pCard = GAME_DATA.CARDS[pCardId];
@@ -1471,26 +1739,31 @@ const GameEngine = (function() {
     let cRepeat = false;
     if (state.player.fighters.some(f => f.golemReanimationActive)) {
       const g = state.player.fighters.find(f => f.golemReanimationActive);
-      if (pCard.owner === 'GOLEM') {
-        pRepeat = true;
-        g.golemReanimationActive = false;
-      }
+      pRepeat = true;
+      g.golemReanimationActive = false;
     }
     if (state.cpu.fighters.some(f => f.golemReanimationActive)) {
       const g = state.cpu.fighters.find(f => f.golemReanimationActive);
-      if (cCard.owner === 'GOLEM') {
-        cRepeat = true;
-        g.golemReanimationActive = false;
-      }
+      cRepeat = true;
+      g.golemReanimationActive = false;
     }
 
     const activeEffects = resolveTurn(state, pCard, cCard);
 
-    if (pRepeat || cRepeat) {
-      const pDummy = pRepeat ? { ...pCard, name: pCard.name + ' (再活化)' } : { name: '無動作', owner: state.player.fighters[0].id, effects: [] };
-      const cDummy = cRepeat ? { ...cCard, name: cCard.name + ' (再活化)' } : { name: '無動作', owner: state.cpu.fighters[0].id, effects: [] };
+    const pCanRepeat = pRepeat && canReanimateCard(pCard);
+    const cCanRepeat = cRepeat && canReanimateCard(cCard);
+    if (pRepeat && !pCanRepeat) log(`⚡ ${pCard.name} 會移除自身，不能被再活化重複。`, 'special');
+    if (cRepeat && !cCanRepeat) log(`⚡ ${cCard.name} 會移除自身，不能被再活化重複。`, 'special');
+
+    if (pCanRepeat || cCanRepeat) {
+      const pDummy = pCanRepeat ? { ...pCard, name: pCard.name + ' (再活化)' } : { name: '無動作', owner: pCard.owner, effects: [] };
+      const cDummy = cCanRepeat ? { ...cCard, name: cCard.name + ' (再活化)' } : { name: '無動作', owner: cCard.owner, effects: [] };
       log(`⚡ 再活化觸發！執行額外結算！`, 'special');
-      const extraEffects = resolveTurn(state, pDummy, cDummy);
+      const extraEffects = resolveTurn(state, pDummy, cDummy, {
+        pMode: pCanRepeat ? 'normal' : 'passive',
+        cMode: cCanRepeat ? 'normal' : 'passive',
+        passiveContext: activeEffects,
+      });
       activeEffects.pEffectsActive = activeEffects.pEffectsActive.concat(extraEffects.pEffectsActive);
       activeEffects.cEffectsActive = activeEffects.cEffectsActive.concat(extraEffects.cEffectsActive);
     }
@@ -1517,27 +1790,15 @@ const GameEngine = (function() {
   }
 
   // ── 暴露 API ────────────────────────────────────────────────────────
-  function applyFeyPowerBonus(fey, partner, reasonString) {
-    let target = fey;
-    if (partner && partner.power < fey.power) {
-      target = partner;
-    }
-    target.power += 1;
-    if (reasonString) {
-      log(`🧚 ${reasonString}，自動將 1 點力量分配給力量較低的 ${target.shortName}（現有 ${target.power}）！`, 'special');
-    }
-  }
-
   function getAvailableFeyCharacters(side) {
     const sideState = side === 'PLAYER' ? state.player : state.cpu;
     const fey = sideState.fighters.find(f => f.id === 'FEY');
     if (!fey) return [];
     
-    const names = ['Redcap', 'Leshi', 'Green Man'];
     const available = [];
     for (let i = 0; i < fey.feyHpTracks.length; i++) {
       if (fey.feyHpTracks[i] > 0) {
-        available.push({ name: names[i], hp: fey.feyHpTracks[i], index: i });
+        available.push({ name: getFeyCharacterConfig(i).name, hp: fey.feyHpTracks[i], index: i });
       }
     }
     return available;
@@ -1548,19 +1809,14 @@ const GameEngine = (function() {
     const fey = sideState.fighters.find(f => f.id === 'FEY');
     if (!fey) return;
     
-    const names = ['Redcap', 'Leshi', 'Green Man'];
-    fey.feyActiveCharacter = index;
-    fey.hp = fey.feyHpTracks[index];
-    fey.maxHp = fey.hp;
-    
-    fey.feySpirits = (fey.feySpirits || 0) + 1;
-    if (fey.feySpirits > 4) fey.feySpirits = 4;
-    
-    fey.isKO = false;
-    
-    log(`🧚 ${fey.shortName} 的精靈型態轉換為 ${names[index]}！精魂數量增加至 ${fey.feySpirits}/4`, 'special');
     const partner = sideState.fighters.find(f => f.id !== 'FEY');
-    applyFeyPowerBonus(fey, partner, '精靈型態轉換');
+    if (!fey.feyHpTracks || fey.feyHpTracks[index] <= 0) {
+      log(`🧚 無法選擇已成為精魂的妖精族角色。`, 'special');
+      return;
+    }
+
+    setFeyActiveCharacter(fey, index, partner, '精靈型態轉換');
+    log(`🧚 精魂數量維持 ${fey.feySpirits}/4。`, 'special');
   }
 
   return {

@@ -294,6 +294,8 @@ button { cursor:pointer; font-family:var(--font-body); }
 .hp-cell.current { box-shadow:0 0 8px #60e090; border-color:#fff; font-weight:bold; }
 .hp-cell.ko-cell { background:rgba(192,48,64,0.3); color:rgba(255,96,112,0.6); border-color:rgba(192,48,64,0.5); }
 .hp-cell.ko-cell.current { background:#c03040; color:#fff; box-shadow:0 0 8px #ff6070; border-color:#fff; }
+.hp-cell.spirit-cell { background:rgba(46,204,113,0.16); color:#7dffb4; border-color:rgba(46,204,113,0.45); }
+.hp-cell.spirit-cell.current { background:#1b7f4b; color:#fff; box-shadow:0 0 8px rgba(46,204,113,0.75); border-color:#b9ffd6; }
 
 /* ?��?軌跡 */
 .special-track-wrap { display:flex; flex-direction:column; gap:0.4rem; flex:1; align-items:center; border-left:1px dashed rgba(255,255,255,0.1); padding-left:0.5rem; }
@@ -509,6 +511,119 @@ button { cursor:pointer; font-family:var(--font-body); }
    ?��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��??��???*/
 #screen-build.active { display:block; }
 
+.build-top-row {
+  display:grid;
+  grid-template-columns:minmax(300px,1fr) minmax(360px,460px) minmax(300px,1fr);
+  gap:1rem;
+  align-items:start;
+  text-align:center;
+}
+
+.build-title-center {
+  min-width:0;
+  padding-top:0.1rem;
+}
+
+.build-status-side {
+  min-width:0;
+  text-align:left;
+}
+
+.build-status-label {
+  font-size:0.72rem;
+  color:var(--text-muted);
+  letter-spacing:0.12em;
+  margin-bottom:0.35rem;
+}
+
+.build-status-player .build-status-label { color:var(--blue-light); }
+.build-status-cpu .build-status-label { color:#ff8060; text-align:right; }
+
+.build-status-cards {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0.55rem;
+}
+
+.build-status-card {
+  min-width:0;
+  background:rgba(28,20,52,0.78);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:0.55rem;
+}
+
+.build-status-card.danger {
+  border-color:rgba(192,48,64,0.55);
+}
+
+.build-status-card-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.4rem;
+  margin-bottom:0.35rem;
+}
+
+.build-status-name {
+  font-size:0.82rem;
+  font-weight:700;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.build-status-stats {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:0.35rem;
+  font-size:0.74rem;
+  color:var(--text-secondary);
+  margin-bottom:0.45rem;
+}
+
+.build-status-stats b {
+  color:var(--text-primary);
+  font-weight:700;
+}
+
+.build-status-chips {
+  display:flex;
+  flex-wrap:wrap;
+  gap:0.25rem;
+  align-items:flex-start;
+}
+
+.build-status-chip,
+.build-status-empty {
+  display:inline-flex;
+  align-items:center;
+  min-height:1.35rem;
+  padding:0.12rem 0.38rem;
+  border-radius:999px;
+  font-size:0.68rem;
+  line-height:1.2;
+  border:1px solid rgba(255,255,255,0.08);
+  background:rgba(255,255,255,0.06);
+  color:var(--text-secondary);
+}
+
+.build-status-empty { color:var(--text-muted); }
+.build-status-chip.danger { color:var(--red-light); background:rgba(192,48,64,0.18); border-color:rgba(192,48,64,0.35); }
+.build-status-chip.warning { color:var(--gold-light); background:rgba(200,169,110,0.16); border-color:rgba(200,169,110,0.35); }
+.build-status-chip.fire { color:#ff9a40; background:rgba(224,90,0,0.16); border-color:rgba(224,90,0,0.35); }
+.build-status-chip.sheriff { color:var(--gold-light); background:rgba(200,169,110,0.14); }
+.build-status-chip.guard { color:#c8d5e8; background:rgba(127,140,141,0.18); }
+.build-status-chip.focus { color:#80d8ff; background:rgba(64,160,216,0.14); }
+.build-status-chip.curse { color:#d7a0ff; background:rgba(107,63,160,0.22); }
+.build-status-chip.fey { color:#62e0a0; background:rgba(48,160,85,0.16); }
+.build-status-chip.serpent { color:#c9b8ff; background:rgba(155,89,182,0.18); }
+.build-status-chip.divine { color:#f8df86; background:rgba(200,169,110,0.12); }
+.build-status-chip.rage { color:#ff9a40; background:rgba(224,90,0,0.16); }
+.build-status-chip.fleet { color:#80d8ff; background:rgba(26,85,128,0.24); }
+.build-status-chip.scheme { color:#b070ff; background:rgba(107,63,160,0.2); }
+.build-status-chip.spirit { color:#7ce0ff; background:rgba(64,160,216,0.12); }
+
 .build-layout {
   display:grid;
   grid-template-columns: 2.5fr 1fr;
@@ -694,10 +809,14 @@ button { cursor:pointer; font-family:var(--font-body); }
   .player-col { grid-column:2; grid-row:1; flex-direction:row; }
   .battle-col { grid-column:1/3; grid-row:2; }
   .log-panel { grid-column:1/3; grid-row:3; max-height:200px; }
+  .build-top-row { grid-template-columns:1fr; }
+  .build-title-center { order:-1; }
+  .build-status-cpu .build-status-label { text-align:left; }
   .build-layout { grid-template-columns:1fr; }
 }
 @media (max-width:600px) {
   .card-slot { width:150px; height:225px; }
+  .build-status-cards { grid-template-columns:1fr; }
   .build-card-img { height:210px; }
   .deck-insert-img { width:55px; height:78px; }
 }
@@ -741,3 +860,56 @@ button { cursor:pointer; font-family:var(--font-body); }
 }
 
 .deck-insert-img.rotated-180 img { transform: rotate(180deg); }
+
+/* --- Fighter Damage Visual Effects --- */
+.fighter-board-hit {
+  animation: boardShake 0.3s ease-in-out forwards;
+}
+
+.fighter-board-damage-flash .board-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: rgba(255, 0, 0, 0.45);
+  animation: damageFlash 0.25s ease-out forwards;
+  pointer-events: none;
+  z-index: 5;
+}
+
+@keyframes boardShake {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-6px) rotate(-1.5deg); }
+  50% { transform: translateX(5px) rotate(1deg); }
+  75% { transform: translateX(-3px) rotate(-0.5deg); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes damageFlash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.damage-number-float {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #ff3333;
+  font-size: 2.4rem;
+  font-weight: 900;
+  text-shadow: 0 0 8px rgba(255,0,0,0.8), 2px 2px 0px #000, -2px -2px 0px #000, 2px -2px 0px #000, -2px 2px 0px #000;
+  pointer-events: none;
+  animation: floatUpFade 0.85s ease-out forwards;
+  z-index: 100;
+}
+
+@keyframes floatUpFade {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); }
+  15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -120%) scale(1); }
+}
+
+/* HP cell transition */
+.hp-cell {
+  transition: background-color 0.4s ease-out, box-shadow 0.4s ease-out, border-color 0.4s ease-out;
+}

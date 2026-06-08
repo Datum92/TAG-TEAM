@@ -17,16 +17,25 @@ const GAME_DATA = (() => {
       id: 'GOLEM', name: '魔像', fullName: '魔像，巨像守護者', subtitle: 'The Colossal Protector',
       maxHp: 25, basePower: 1, startingCard: 'GOL-01', specialType: 'GOLEM_PRESENCE',
       portraitPath: '鬥士角色卡/鬥士角色卡_The Golem.png', boardPath: '鬥士版/鬥士版_The Golem.png', color: '#7f8c8d', accentColor: '#95a5a6',
+      healthTrackIcons: [
+        { hp: 20, type: 'GAIN_POWER', target: 'SELF', amount: 1 },
+        { hp: 15, type: 'GAIN_POWER', target: 'SELF', amount: 1 },
+        { hp: 10, type: 'GAIN_POWER', target: 'SELF', amount: 1 },
+      ],
     },
     WILD: {
       id: 'WILD', name: '荒野幫', fullName: '荒野幫，亡命之徒', subtitle: 'The Band of Outlaws',
       maxHp: 5, basePower: 1, startingCard: 'WIL-01', specialType: 'SHERIFF',
       portraitPath: '鬥士角色卡/鬥士角色卡_The Wild Bunch.png', boardPath: '鬥士版/鬥士板_The Wild Bunch.png', color: '#e67e22', accentColor: '#d35400',
+      stopSpaces: [1, 2, 3, 4, 5],
     },
     MEPHISTO: {
       id: 'MEPHISTO', name: '梅菲斯托', fullName: '梅菲斯托，黑暗代理人', subtitle: 'The Agent of Darkness',
       maxHp: 13, basePower: 1, startingCard: 'MEP-01', specialType: 'SERPENT',
       portraitPath: '鬥士角色卡/鬥士角色卡_Mephisto.png', boardPath: '鬥士版/鬥士版_Mephisto.png', color: '#9b59b6', accentColor: '#8e44ad',
+      healthTrackIcons: [
+        { hp: 8, type: 'FLIP_SERPENT' },
+      ],
     },
 
     JOAN: {
@@ -69,6 +78,9 @@ const GAME_DATA = (() => {
       rageMax: 7,
       rageTransformAt: 7, // transform when reaching level 7
       bearMaxHp: 15,
+      healthTrackIcons: [
+        { hp: 6, type: 'GAIN_POWER', target: 'SELF', amount: 1, form: 'HUMAN' },
+      ],
     },
     CHING: {
       id: 'CHING',
@@ -159,6 +171,11 @@ const GAME_DATA = (() => {
       accentColor: '#3498db',
       schemeTokenTotal: 11, // 總計謀標記數
       stopSpaces: [1], // HP 1 是停止格
+      healthTrackIcons: [
+        { hp: 12, type: 'UNLEASH_SCHEME' },
+        { hp: 8, type: 'UNLEASH_SCHEME' },
+        { hp: 2, type: 'UNLEASH_SCHEME' },
+      ],
     },
   };
 
@@ -776,7 +793,7 @@ const GAME_DATA = (() => {
       imagePath: 'assets/Shango_04.png',
       description: '攻擊所有其他鬥士，使用火焰威能效果。(對方損失生命值=自己當下力量值+對方身上的燃燒標記數量)',
       effects: [
-        { type: 'FLAMEPOWER_ATTACK', target: 'OPP_BOTH' },
+        { type: 'FLAMEPOWER_ATTACK', target: 'ALL_OTHER' },
       ],
     },
     'SHA-06': {
