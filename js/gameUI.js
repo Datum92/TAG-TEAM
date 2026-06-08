@@ -228,11 +228,11 @@ const GameUI = (() => {
     el.className = 'heal-number-float positive-value-float-up';
     el.innerHTML = `
       <div class="heal-particle-container">
-        <span class="heal-particle-plus-small hp-p1">➕</span>
-        <span class="heal-particle-plus-small hp-p2">➕</span>
-        <span class="heal-plus-icon">➕</span> ${text} <span class="heal-plus-icon">➕</span>
-        <span class="heal-particle-plus-small hp-p3">➕</span>
-        <span class="heal-particle-plus-small hp-p4">➕</span>
+        <span class="heal-particle-plus-small hp-p1">🟩</span>
+        <span class="heal-particle-plus-small hp-p2">🟩</span>
+        <span class="heal-plus-icon">🟩</span> ${text} <span class="heal-plus-icon">🟩</span>
+        <span class="heal-particle-plus-small hp-p3">🟩</span>
+        <span class="heal-particle-plus-small hp-p4">🟩</span>
       </div>
     `;
     board.appendChild(el);
