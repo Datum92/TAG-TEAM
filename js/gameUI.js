@@ -156,22 +156,12 @@ const GameUI = (() => {
     window._lastLogLen = currentLogLen;
 
     if (window._prevPlayerDeckLen !== undefined && state.player.fightDeck.length < window._prevPlayerDeckLen) {
-      const deckEl = document.querySelector('.player-deck');
-      if (deckEl) {
-        deckEl.classList.remove('deck-bounce');
-        void deckEl.offsetWidth;
-        deckEl.classList.add('deck-bounce');
-      }
+      playDeckDrawVisualEffect('player');
     }
     window._prevPlayerDeckLen = state.player.fightDeck.length;
 
     if (window._prevCpuDeckLen !== undefined && state.cpu.fightDeck.length < window._prevCpuDeckLen) {
-      const deckEl = document.querySelector('.cpu-deck');
-      if (deckEl) {
-        deckEl.classList.remove('deck-bounce');
-        void deckEl.offsetWidth;
-        deckEl.classList.add('deck-bounce');
-      }
+      playDeckDrawVisualEffect('cpu');
     }
     window._prevCpuDeckLen = state.cpu.fightDeck.length;
 
@@ -333,6 +323,29 @@ const GameUI = (() => {
     setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 2000);
   }
 
+  function playDeckDrawVisualEffect(side) {
+    const deckEl = document.getElementById(`${side}-fight-deck-clickable`);
+    if (!deckEl) return;
+    
+    // Animate deck container
+    deckEl.classList.remove('deck-bounce');
+    void deckEl.offsetWidth;
+    deckEl.classList.add('deck-bounce');
+
+    // Create ghost card flying up
+    const rect = deckEl.getBoundingClientRect();
+    if (rect.width === 0) return;
+    const ghost = document.createElement('div');
+    ghost.className = 'deck-draw-ghost';
+    ghost.innerHTML = `<img src="${GAME_DATA.CARD_BACKS.fight}" style="width: 100%; height: 100%; border-radius: 4px;">`;
+    ghost.style.left = rect.left + 'px';
+    ghost.style.top = rect.top + 'px';
+    ghost.style.width = rect.width + 'px';
+    ghost.style.height = rect.height + 'px';
+    document.body.appendChild(ghost);
+    setTimeout(() => { if (ghost.parentNode) ghost.parentNode.removeChild(ghost); }, 600);
+  }
+
   function playActionAuraVisualEffect({ board }) {
     board.classList.remove('fighter-board-action-aura');
     void board.offsetWidth;
@@ -471,10 +484,14 @@ const GameUI = (() => {
     }
     wrap.setAttribute('data-prev-form', currForm);
 
-    const gainedFocus = newLogs.some(l => l.msg.includes(fighter.shortName) && l.msg.includes('專注'));
+    const prevFocusTokenAttr = wrap.getAttribute('data-prev-focustoken');
+    const prevFocusToken = prevFocusTokenAttr === 'true';
+    const currentFocusToken = !!fighter.hasConcentrationToken;
+    const gainedFocus = (currentFocusToken && !prevFocusToken) || newLogs.some(l => l.msg.includes(fighter.shortName) && l.msg.includes('收回了專注標記'));
     if (gainedFocus) {
       playFocusGainedVisualEffect({ board: wrap });
     }
+    wrap.setAttribute('data-prev-focustoken', currentFocusToken);
     // ------------------------------------
 
     wrap.classList.toggle('ko', fighter.isKO);

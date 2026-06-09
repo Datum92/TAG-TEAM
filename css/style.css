@@ -1256,3 +1256,17 @@ button { cursor:pointer; font-family:var(--font-body); }
   50% { transform: scale(1.15) translateY(-10px); }
   100% { transform: scale(1) translateY(0); }
 }
+
+/* --- Deck Draw Ghost Effect --- */
+.deck-draw-ghost {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  animation: ghostFly 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+  opacity: 0.8;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+}
+@keyframes ghostFly {
+  0% { transform: translateY(0) scale(1) rotate(0deg); opacity: 0.8; }
+  100% { transform: translateY(-100px) scale(0.5) rotate(15deg); opacity: 0; }
+}
