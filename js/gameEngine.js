@@ -441,6 +441,13 @@ const GameEngine = (function() {
     const cActive = c.fighters[cActiveIndex];
     const cPartner = c.fighters[cPartnerIndex];
 
+    function clearSpiritTranceFlags() {
+      [pActive, pPartner, cActive, cPartner].forEach(f => {
+        if (f) f.spiritTranceActive = false;
+      });
+    }
+    clearSpiritTranceFlags();
+
     if (!pIsPassive) pCard = applyFeyFlippedCard(pCard, pActive);
     if (!cIsPassive) cCard = applyFeyFlippedCard(cCard, cActive);
 
@@ -496,6 +503,15 @@ const GameEngine = (function() {
     if (!cIsPassive) processConcentration(cActive, pActive, cEffectsActive);
 
     // 4. 解析基本動作
+    function applySpiritTranceThisTurn(effects, active, label) {
+      if (!effects.some(ef => ef.type === 'SPIRIT_TRANCE')) return;
+      active.spiritTranceActive = true;
+      active.power = Math.max(0, active.power + 2);
+      log(`🐻 ${label}${active.shortName} 進入靈體恍惚！力量+2`, 'special');
+    }
+    if (!pIsPassive) applySpiritTranceThisTurn(pEffectsActive, pActive, '');
+    if (!cIsPassive) applySpiritTranceThisTurn(cEffectsActive, cActive, 'CPU ');
+
     let pHasAttack = pIsPassive ? !!passiveContext.pHasAttack : checkEffects(pEffectsActive, pActive);
     let cHasAttack = cIsPassive ? !!passiveContext.cHasAttack : checkEffects(cEffectsActive, cActive);
     let pHasBlock = pIsPassive ? !!passiveContext.pHasBlock : pEffectsActive.some(e => e.type === 'BLOCK');
@@ -779,20 +795,7 @@ const GameEngine = (function() {
       }
     }
 
-    // 9. 靈體恍惚狀態 (Bödvar)
-    pActive.spiritTranceActive = false; pPartner.spiritTranceActive = false;
-    cActive.spiritTranceActive = false; cPartner.spiritTranceActive = false;
-    for (const e of pEffectsActive.filter(ef => ef.type === 'SPIRIT_TRANCE')) {
-      pActive.spiritTranceActive = true;
-      pActive.power = Math.max(0, pActive.power + 2);
-      log(`🐻 ${pActive.shortName} 進入靈體恍惚！力量+2`, 'special');
-    }
-    for (const e of cEffectsActive.filter(ef => ef.type === 'SPIRIT_TRANCE')) {
-      cActive.spiritTranceActive = true;
-      cActive.power = Math.max(0, cActive.power + 2);
-      log(`🐻 CPU ${cActive.shortName} 進入靈體恍惚！力量+2`, 'special');
-    }
-
+    // 9. Bödvar Spirit Trance is applied before attack resolution.
     // 10. 治癒效果
     applyHealEffects(pEffectsActive, pActive, pPartner, heal, 'p');
     applyHealEffects(cEffectsActive, cActive, cPartner, heal, 'c');
@@ -1128,6 +1131,7 @@ const GameEngine = (function() {
       f.ignoreAllDamageAndHeal = false;
       f.loggedInvincible = false;
     });
+    clearSpiritTranceFlags();
 
     return { pEffectsActive, cEffectsActive, pHasAttack, cHasAttack, pHasBlock, cHasBlock };
 

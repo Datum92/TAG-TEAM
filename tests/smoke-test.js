@@ -485,6 +485,39 @@ function assertCorruptedLawmanRecoversSheriffTokenFromOpponentPartner(GameEngine
   assert.strictEqual(wild.power, 2, 'Wild Bunch should gain 1 power after taking back the Sheriff token');
 }
 
+function assertBodvarSpiritTranceOnlyAppliesThisTurn(GameEngine) {
+  const state = GameEngine.initGame(['BODVAR', 'WONG'], ['MAMAN', 'SHANGO'], 'NORMAL', 0);
+  state.player.fightDeck = ['BODVAR-02', 'BODVAR-07'];
+  state.cpu.fightDeck = ['MAM-01', 'MAM-01'];
+
+  const bodvar = state.player.fighters.find(f => f.id === 'BODVAR');
+  const maman = state.cpu.fighters.find(f => f.id === 'MAMAN');
+
+  bodvar.hp = 15;
+  bodvar.power = 3;
+  bodvar.rageLevel = 6;
+  maman.power = 1;
+
+  GameEngine.resolveTurn();
+
+  assert.strictEqual(bodvar.power, 5, 'Spirit Trance should grant Bödvar 2 power immediately');
+  assert.strictEqual(bodvar.hp, 12, 'Spirit Trance should apply the 2 direct damage penalty on the same turn Bödvar is attacked');
+  assert.strictEqual(bodvar.spiritTranceActive, false, 'Spirit Trance should not remain active after the turn resolves');
+
+  const logCountAfterSpiritTrance = state.battleLog.length;
+
+  GameEngine.resolveTurn();
+
+  const laterSpiritTranceDamage = state.battleLog
+    .slice(logCountAfterSpiritTrance)
+    .filter(entry => entry.msg.includes('靈體恍惚狀態，受到攻擊產生 2 點額外直接傷害'))
+    .length;
+
+  assert.strictEqual(laterSpiritTranceDamage, 0, 'Spirit Trance should not deal extra direct damage on a later block turn');
+  assert.strictEqual(bodvar.rageLevel, 7, 'Transformation Rune should add rage after a successful block');
+  assert.strictEqual(bodvar.isTransformed, true, 'Bödvar should transform when the successful block raises rage to 7');
+}
+
 function assertChingAttackDetectionUsesCurrentFleet(GAME_DATA) {
   assert.strictEqual(GAME_DATA.cardHasAttack('CHING-01', { ships: 7 }), true, 'Sea Terror should count as an attack at 0-7 ships');
   assert.strictEqual(GAME_DATA.cardHasAttack('CHING-01', { ships: 8 }), false, 'Sea Terror should not count as an attack at 8-15 ships');
@@ -886,6 +919,7 @@ function main() {
   assertShangoLightningStrikeHitsAllOtherFighters(GameEngine);
   assertBribeTakesSheriffTokenFromOpponentPartner(GameEngine);
   assertCorruptedLawmanRecoversSheriffTokenFromOpponentPartner(GameEngine);
+  assertBodvarSpiritTranceOnlyAppliesThisTurn(GameEngine);
   assertChingAttackDetectionUsesCurrentFleet(GAME_DATA);
   assertSeaTerrorUsesCurrentFleetBeforeGain(GameEngine);
   assertRedFlagRevengePartnerAttackFleetGate(GameEngine);

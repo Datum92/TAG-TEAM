@@ -230,6 +230,13 @@ const GameUI = (() => {
     }
   }
 
+  function applyScatter(el) {
+    const offsetX = Math.floor(Math.random() * 40 - 20);
+    const offsetY = Math.floor(Math.random() * 40 - 20);
+    el.style.marginLeft = `${offsetX}px`;
+    el.style.marginTop = `${offsetY}px`;
+  }
+
   function playHealVisualEffect({ board, text }) {
     board.classList.remove('fighter-board-heal', 'fighter-board-heal-glow');
     void board.offsetWidth;
@@ -280,6 +287,58 @@ const GameUI = (() => {
     el.innerHTML = `<svg viewBox="0 0 24 24" class="direct-damage-icon"><path fill="currentColor" d="M12 21.5c-3.04 0-5.5-2.46-5.5-5.5 0-2.44 2.26-6.19 5.09-10.23.18-.26.43-.26.62 0 2.83 4.04 5.09 7.79 5.09 10.23 0 3.04-2.46 5.5-5.5 5.5zm0-13.62C9.8 11.23 8 14.28 8 16c0 2.21 1.79 4 4 4s4-1.79 4-4c0-1.72-1.8-4.77-4-8.12z"/></svg> ${text}`;
     board.appendChild(el);
     setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 2000);
+  }
+
+  function playRageVisualEffect({ board, level }) {
+    const el = document.createElement('div');
+    el.className = 'rage-float positive-value-float-up';
+    el.innerHTML = `💢 怒氣 ${level}/7`;
+    board.appendChild(el);
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 2000);
+    board.classList.remove('fighter-board-rage-pulse');
+    void board.offsetWidth;
+    board.classList.add('fighter-board-rage-pulse');
+  }
+
+  function playSheriffVisualEffect({ board }) {
+    const el = document.createElement('div');
+    el.className = 'sheriff-float positive-value-float-up';
+    el.innerHTML = `⭐ 警長`;
+    board.appendChild(el);
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 2000);
+    board.classList.remove('fighter-board-sheriff-flash');
+    void board.offsetWidth;
+    board.classList.add('fighter-board-sheriff-flash');
+  }
+
+  function playShipsVisualEffect({ board, count }) {
+    const el = document.createElement('div');
+    el.className = 'ships-float positive-value-float-up';
+    el.innerHTML = `⛵ 艦隊 ${count}`;
+    board.appendChild(el);
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 2000);
+  }
+
+  function playDivineVisualEffect({ board, pos }) {
+    const el = document.createElement('div');
+    el.className = 'divine-float positive-value-float-up';
+    el.innerHTML = `✝️ 神諭 ${pos}`;
+    board.appendChild(el);
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 2000);
+    board.classList.remove('fighter-board-divine-flash');
+    void board.offsetWidth;
+    board.classList.add('fighter-board-divine-flash');
+  }
+
+  function playGolemProtectVisualEffect({ board }) {
+    const el = document.createElement('div');
+    el.className = 'golem-protect-float positive-value-float-up';
+    el.innerHTML = `🪨 護衛`;
+    board.appendChild(el);
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 2000);
+    board.classList.remove('fighter-board-golem-flash');
+    void board.offsetWidth;
+    board.classList.add('fighter-board-golem-flash');
   }
 
   function playAflameVisualEffect({ board }) {
@@ -493,6 +552,45 @@ const GameUI = (() => {
     }
     wrap.setAttribute('data-prev-focustoken', currentFocusToken);
     // ------------------------------------
+
+    // --- Specific Character Effects ---
+    const prevRageAttr = wrap.getAttribute('data-prev-rage');
+    const prevRage = prevRageAttr !== null ? parseInt(prevRageAttr, 10) : (fighter.rageLevel || 0);
+    if ((fighter.rageLevel || 0) > prevRage) {
+      playRageVisualEffect({ board: wrap, level: fighter.rageLevel });
+    }
+    wrap.setAttribute('data-prev-rage', fighter.rageLevel || 0);
+
+    const prevSheriffAttr = wrap.getAttribute('data-prev-sheriff');
+    const prevSheriff = prevSheriffAttr === 'true';
+    const currentSheriff = !!fighter.hasSheriffToken;
+    if (currentSheriff && !prevSheriff) {
+      playSheriffVisualEffect({ board: wrap });
+    }
+    wrap.setAttribute('data-prev-sheriff', currentSheriff);
+
+    const prevShipsAttr = wrap.getAttribute('data-prev-ships');
+    const prevShips = prevShipsAttr !== null ? parseInt(prevShipsAttr, 10) : (fighter.ships || 0);
+    if ((fighter.ships || 0) > prevShips) {
+      playShipsVisualEffect({ board: wrap, count: fighter.ships });
+    }
+    wrap.setAttribute('data-prev-ships', fighter.ships || 0);
+
+    const prevDivineAttr = wrap.getAttribute('data-prev-divine');
+    const prevDivine = prevDivineAttr !== null ? parseInt(prevDivineAttr, 10) : (fighter.divineVoicePosition || 0);
+    if ((fighter.divineVoicePosition || 0) !== prevDivine) {
+      playDivineVisualEffect({ board: wrap, pos: fighter.divineVoicePosition });
+    }
+    wrap.setAttribute('data-prev-divine', fighter.divineVoicePosition || 0);
+
+    const prevGolemAttr = wrap.getAttribute('data-prev-golem');
+    const prevGolem = prevGolemAttr === 'true';
+    const currentGolem = !!fighter.golemProtectToken;
+    if (currentGolem && !prevGolem) {
+      playGolemProtectVisualEffect({ board: wrap });
+    }
+    wrap.setAttribute('data-prev-golem', currentGolem);
+    // ----------------------------------
 
     wrap.classList.toggle('ko', fighter.isKO);
     wrap.classList.toggle('transformed', fighter.isTransformed || false);
