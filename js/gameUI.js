@@ -392,7 +392,7 @@ const GameUI = (() => {
     const prevHp = prevHpAttr !== null ? parseInt(prevHpAttr, 10) : fighter.maxHp;
     
     const newLogs = window._newLogsThisUpdate || [];
-    const didBlock = newLogs.some(l => l.type === 'block' && l.msg.includes(fighter.shortName));
+    const didBlock = newLogs.some(l => l.type === 'block' && l.msg.includes('格擋') && l.msg.includes(fighter.shortName));
     const wasDirectDamage = newLogs.some(l => l.type === 'direct' && l.msg.includes(fighter.shortName));
 
     if (fighter.hp > prevHp) {
@@ -471,7 +471,7 @@ const GameUI = (() => {
     }
     wrap.setAttribute('data-prev-form', currForm);
 
-    const gainedFocus = newLogs.some(l => l.msg.includes(fighter.shortName) && (l.msg.includes('收回了專注標記') || l.msg.includes('發動專注')));
+    const gainedFocus = newLogs.some(l => l.msg.includes(fighter.shortName) && l.msg.includes('專注'));
     if (gainedFocus) {
       playFocusGainedVisualEffect({ board: wrap });
     }
