@@ -322,7 +322,7 @@ const GameUI = (() => {
   function playDivineVisualEffect({ board, pos }) {
     const el = document.createElement('div');
     el.className = 'divine-float positive-value-float-up';
-    el.innerHTML = `✝️ 神諭 ${pos}`;
+    el.innerHTML = `✝️ 神諭`;
     board.appendChild(el);
     setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 2000);
     board.classList.remove('fighter-board-divine-flash');
@@ -572,7 +572,8 @@ const GameUI = (() => {
     const prevShipsAttr = wrap.getAttribute('data-prev-ships');
     const prevShips = prevShipsAttr !== null ? parseInt(prevShipsAttr, 10) : (fighter.ships || 0);
     if ((fighter.ships || 0) > prevShips) {
-      playShipsVisualEffect({ board: wrap, count: fighter.ships });
+      const diff = (fighter.ships || 0) - prevShips;
+      playShipsVisualEffect({ board: wrap, count: `+${diff}` });
     }
     wrap.setAttribute('data-prev-ships', fighter.ships || 0);
 
