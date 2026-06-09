@@ -456,16 +456,15 @@ const GAME_DATA = (() => {
     'CHING-01': {
       id: 'CHING-01', name: '海上恐怖', owner: 'CHING', isStarting: true,
       imagePath: 'assets/CHING-01.png',
-      description: '直接獲得 1 船艦。若你有 0 到 7 船艦：攻擊｜若你有 8 到 15 船艦：治療 2 HP｜ 若你有 20 船艦：對兩名對手造成剩餘 HP 減 1 的直接傷害。回到 0 船艦，然後獲得 1 船艦。',
+      description: '依目前船艦數執行級距效果。若你有 0 到 7 船艦：攻擊｜若你有 8 到 15 船艦：治療 2 HP｜ 若你有 20 船艦：對兩名對手造成剩餘 HP 減 1 的直接傷害，回到 0 船艦。然後獲得 1 船艦。',
       effects: [
-        { type: 'SHIPS', amount: 1 },
         { type: 'IF_SHIPS_RANGE', min: 0, max: 7, effects: [{ type: 'ATTACK', target: 'OPP_ACTIVE' }] },
         { type: 'IF_SHIPS_RANGE', min: 8, max: 15, effects: [{ type: 'HEAL', target: 'SELF', amount: 2 }] },
         { type: 'IF_SHIPS_EXACT', amount: 20, effects: [
           { type: 'DIRECT_DAMAGE', target: 'OPP_BOTH', amount: 'OPP_HP_MINUS_ONE' },
           { type: 'RESET_SHIPS' },
-          { type: 'SHIPS', amount: 1 },
         ]},
+        { type: 'SHIPS', amount: 1 },
       ],
     },
     'CHING-02': {
@@ -1109,8 +1108,13 @@ const GAME_DATA = (() => {
             if (checkEffects(e.effects)) return true;
           }
         }
-        if ((e.type === 'IF_SHIPS_RANGE' || e.type === 'IF_SHIPS_EXACT') && e.effects) {
-          if (checkEffects(e.effects)) return true;
+        if (e.type === 'IF_SHIPS_RANGE' && e.effects) {
+          const ships = fighterState ? (fighterState.ships || 0) : 0;
+          if (ships >= e.min && ships <= e.max && checkEffects(e.effects)) return true;
+        }
+        if (e.type === 'IF_SHIPS_EXACT' && e.effects) {
+          const ships = fighterState ? (fighterState.ships || 0) : 0;
+          if (ships === e.amount && checkEffects(e.effects)) return true;
         }
         if (e.type === 'CONCENTRATION_ACTION') return true; // may attack
       }

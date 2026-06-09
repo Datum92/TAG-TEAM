@@ -485,6 +485,108 @@ function assertCorruptedLawmanRecoversSheriffTokenFromOpponentPartner(GameEngine
   assert.strictEqual(wild.power, 2, 'Wild Bunch should gain 1 power after taking back the Sheriff token');
 }
 
+function assertChingAttackDetectionUsesCurrentFleet(GAME_DATA) {
+  assert.strictEqual(GAME_DATA.cardHasAttack('CHING-01', { ships: 7 }), true, 'Sea Terror should count as an attack at 0-7 ships');
+  assert.strictEqual(GAME_DATA.cardHasAttack('CHING-01', { ships: 8 }), false, 'Sea Terror should not count as an attack at 8-15 ships');
+  assert.strictEqual(GAME_DATA.cardHasAttack('CHING-01', { ships: 20 }), false, 'Sea Terror at 20 ships is direct damage, not an attack');
+}
+
+function assertSeaTerrorUsesCurrentFleetBeforeGain(GameEngine) {
+  let state = GameEngine.initGame(['CHING', 'GOLEM'], ['MEPHISTO', 'MORDRED'], 'NORMAL', 0);
+  state.player.fightDeck = ['CHING-01'];
+  state.cpu.fightDeck = ['MEP-04'];
+
+  let ching = state.player.fighters.find(f => f.id === 'CHING');
+  let mephisto = state.cpu.fighters.find(f => f.id === 'MEPHISTO');
+
+  ching.ships = 7;
+  ching.power = 2;
+  mephisto.hp = 13;
+
+  GameEngine.resolveTurn();
+
+  assert.strictEqual(ching.ships, 8, 'Sea Terror should gain 1 ship after resolving the 0-7 tier');
+  assert.strictEqual(mephisto.hp, 11, 'Sea Terror should attack when the current fleet count is 7 before gaining a ship');
+
+  state = GameEngine.initGame(['CHING', 'GOLEM'], ['MEPHISTO', 'MORDRED'], 'NORMAL', 0);
+  state.player.fightDeck = ['CHING-01'];
+  state.cpu.fightDeck = ['MEP-04'];
+
+  ching = state.player.fighters.find(f => f.id === 'CHING');
+  mephisto = state.cpu.fighters.find(f => f.id === 'MEPHISTO');
+
+  ching.ships = 8;
+  ching.hp = 10;
+  ching.power = 2;
+  mephisto.hp = 13;
+
+  GameEngine.resolveTurn();
+
+  assert.strictEqual(ching.ships, 9, 'Sea Terror should gain 1 ship after resolving the 8-15 tier');
+  assert.strictEqual(ching.hp, 12, 'Sea Terror should heal when the current fleet count is 8 before gaining a ship');
+  assert.strictEqual(mephisto.hp, 13, 'Sea Terror should not attack when the current fleet count is 8');
+
+  state = GameEngine.initGame(['CHING', 'GOLEM'], ['MEPHISTO', 'MORDRED'], 'NORMAL', 0);
+  state.player.fightDeck = ['CHING-01'];
+  state.cpu.fightDeck = ['MEP-04'];
+
+  ching = state.player.fighters.find(f => f.id === 'CHING');
+  mephisto = state.cpu.fighters.find(f => f.id === 'MEPHISTO');
+  const mordred = state.cpu.fighters.find(f => f.id === 'MORDRED');
+
+  ching.ships = 20;
+  mephisto.hp = 13;
+  mordred.hp = 19;
+
+  GameEngine.resolveTurn();
+
+  assert.strictEqual(ching.ships, 1, 'Sea Terror should reset from 20 ships, then gain exactly 1 ship at the end');
+  assert.strictEqual(mephisto.hp, 1, 'Sea Terror at 20 ships should reduce the active opponent to 1 HP');
+  assert.strictEqual(mordred.hp, 1, 'Sea Terror at 20 ships should reduce the opponent partner to 1 HP');
+}
+
+function assertRedFlagRevengePartnerAttackFleetGate(GameEngine) {
+  let state = GameEngine.initGame(['CHING', 'GOLEM'], ['MEPHISTO', 'MORDRED'], 'NORMAL', 0);
+  state.player.fightDeck = ['CHING-05'];
+  state.cpu.fightDeck = ['MEP-04'];
+
+  let ching = state.player.fighters.find(f => f.id === 'CHING');
+  let golem = state.player.fighters.find(f => f.id === 'GOLEM');
+  let mephisto = state.cpu.fighters.find(f => f.id === 'MEPHISTO');
+  let mordred = state.cpu.fighters.find(f => f.id === 'MORDRED');
+
+  ching.ships = 2;
+  ching.power = 2;
+  golem.power = 3;
+  mephisto.hp = 13;
+  mordred.hp = 19;
+
+  GameEngine.resolveTurn();
+
+  assert.strictEqual(mephisto.hp, 11, 'Red Flag Revenge should only use Ching Shih attack outside the 8-15 fleet tier');
+  assert.strictEqual(mordred.hp, 19, 'Red Flag Revenge should not make the partner attack at 2 ships');
+
+  state = GameEngine.initGame(['CHING', 'GOLEM'], ['MEPHISTO', 'MORDRED'], 'NORMAL', 0);
+  state.player.fightDeck = ['CHING-05'];
+  state.cpu.fightDeck = ['MEP-04'];
+
+  ching = state.player.fighters.find(f => f.id === 'CHING');
+  golem = state.player.fighters.find(f => f.id === 'GOLEM');
+  mephisto = state.cpu.fighters.find(f => f.id === 'MEPHISTO');
+  mordred = state.cpu.fighters.find(f => f.id === 'MORDRED');
+
+  ching.ships = 8;
+  ching.power = 2;
+  golem.power = 3;
+  mephisto.hp = 13;
+  mordred.hp = 19;
+
+  GameEngine.resolveTurn();
+
+  assert.strictEqual(mephisto.hp, 8, 'Red Flag Revenge should add the partner attack at 8 ships');
+  assert.strictEqual(mordred.hp, 19, 'Red Flag Revenge partner attack should still target the active opponent');
+}
+
 function assertHealthTrackIconsResolve(GameEngine) {
   let state = GameEngine.initGame(['GOLEM', 'FEY'], ['MEPHISTO', 'WILD'], 'NORMAL', 0);
   state.player.fightDeck = ['GOL-04'];
@@ -784,6 +886,9 @@ function main() {
   assertShangoLightningStrikeHitsAllOtherFighters(GameEngine);
   assertBribeTakesSheriffTokenFromOpponentPartner(GameEngine);
   assertCorruptedLawmanRecoversSheriffTokenFromOpponentPartner(GameEngine);
+  assertChingAttackDetectionUsesCurrentFleet(GAME_DATA);
+  assertSeaTerrorUsesCurrentFleetBeforeGain(GameEngine);
+  assertRedFlagRevengePartnerAttackFleetGate(GameEngine);
   assertHealthTrackIconsResolve(GameEngine);
   assertReanimationRuleDetails(GameEngine);
   assertWildBunchStopSpaces(GameEngine);

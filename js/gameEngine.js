@@ -389,14 +389,27 @@ const GameEngine = (function() {
   }
 
   // ── 輔助：判定是否含有攻擊 ──
-  function checkEffects(effects) {
+  function checkEffects(effects, fighterState) {
     for (const e of effects) {
       if (e.type === 'ATTACK' || e.type === 'PARTNER_ATTACK') return true;
       if (e.type === 'FLAMEPOWER_ATTACK') return true;
       if (e.type === 'CONDITIONAL_ATTACK') return true;
-      if (e.type === 'IF_FORM' && e.effects && checkEffects(e.effects)) return true;
-      if ((e.type === 'IF_SHIPS_RANGE' || e.type === 'IF_SHIPS_EXACT') && e.effects && checkEffects(e.effects)) return true;
-      if (e.type === 'IF_POWER_GTE' && e.effects && checkEffects(e.effects)) return true;
+      if (e.type === 'IF_FORM' && e.effects) {
+        const isBear = fighterState && fighterState.isTransformed;
+        if (((e.form === 'BEAR' && isBear) || (e.form === 'HUMAN' && !isBear)) && checkEffects(e.effects, fighterState)) return true;
+      }
+      if (e.type === 'IF_SHIPS_RANGE' && e.effects) {
+        const ships = fighterState ? (fighterState.ships || 0) : 0;
+        if (ships >= e.min && ships <= e.max && checkEffects(e.effects, fighterState)) return true;
+      }
+      if (e.type === 'IF_SHIPS_EXACT' && e.effects) {
+        const ships = fighterState ? (fighterState.ships || 0) : 0;
+        if (ships === e.amount && checkEffects(e.effects, fighterState)) return true;
+      }
+      if (e.type === 'IF_POWER_GTE' && e.effects) {
+        const power = fighterState ? (fighterState.power || 0) : 0;
+        if (power >= e.amount && checkEffects(e.effects, fighterState)) return true;
+      }
     }
     return false;
   }
@@ -483,8 +496,8 @@ const GameEngine = (function() {
     if (!cIsPassive) processConcentration(cActive, pActive, cEffectsActive);
 
     // 4. 解析基本動作
-    let pHasAttack = pIsPassive ? !!passiveContext.pHasAttack : checkEffects(pEffectsActive);
-    let cHasAttack = cIsPassive ? !!passiveContext.cHasAttack : checkEffects(cEffectsActive);
+    let pHasAttack = pIsPassive ? !!passiveContext.pHasAttack : checkEffects(pEffectsActive, pActive);
+    let cHasAttack = cIsPassive ? !!passiveContext.cHasAttack : checkEffects(cEffectsActive, cActive);
     let pHasBlock = pIsPassive ? !!passiveContext.pHasBlock : pEffectsActive.some(e => e.type === 'BLOCK');
     let cHasBlock = cIsPassive ? !!passiveContext.cHasBlock : cEffectsActive.some(e => e.type === 'BLOCK');
 
