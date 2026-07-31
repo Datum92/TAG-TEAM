@@ -1,7 +1,7 @@
 'use strict';
 // ═══════════════════════════════════════════════════════════════════
-// TAG TEAM — Onboarding Tour (新手導覽)
-// Pure frontend overlay — does NOT touch game logic
+// TAG TEAM — Onboarding Tour (新手導覽 v2 — 實體畫面舉例版)
+// Pure frontend overlay & demo state — does NOT touch game logic
 // ═══════════════════════════════════════════════════════════════════
 
 const OnboardingTour = (() => {
@@ -18,6 +18,19 @@ const OnboardingTour = (() => {
   const STORAGE_KEY = 'tagteam_tour_done';
   const MASK_PAD = 8; // px padding around target
 
+  /* ── Demo Battle Setup Helper ──────────────────────────── */
+  function setupDemoBattle() {
+    if (typeof GameEngine !== 'undefined' && typeof GameUI !== 'undefined') {
+      if (!window._tourDemoInited) {
+        window._tourDemoInited = true;
+        try {
+          GameEngine.initGame(['JOAN', 'CHING'], ['BODVAR', 'WONG'], 'NORMAL', 0);
+        } catch(e) {}
+      }
+      GameUI.renderGameScreen();
+    }
+  }
+
   /* ── Step definitions ──────────────────────────────────── */
   function getSteps() {
     return [
@@ -26,7 +39,9 @@ const OnboardingTour = (() => {
         title: '🎮 歡迎來到 Tag Team！',
         text: 'Tag Team 是一款雙人組隊的自動戰鬥卡牌遊戲。\n每位玩家選擇 2 名鬥士組隊，透過翻牌與策略構築來擊敗對手！\n讓我們一步步認識遊戲介面吧。',
         placement: 'center',
-        screen: 'screen-menu'
+        beforeShow: () => {
+          if (typeof GameUI !== 'undefined') GameUI.renderMenu();
+        }
       },
       {
         // Step 2: Difficulty
@@ -34,7 +49,9 @@ const OnboardingTour = (() => {
         text: '在這裡可以選擇電腦對手的 AI 難度：\n• 😊 簡單 — 適合新手練習\n• ⚔️ 普通 — 標準挑戰\n• 💀 困難 — 高手對決',
         selectors: ['.difficulty-section'],
         placement: 'bottom',
-        screen: 'screen-menu'
+        beforeShow: () => {
+          if (typeof GameUI !== 'undefined') GameUI.renderMenu();
+        }
       },
       {
         // Step 3: Start options
@@ -42,102 +59,137 @@ const OnboardingTour = (() => {
         text: '• 🎮 指定選角 — 自己挑選雙方鬥士\n• 🎲 隨機選角 — 系統隨機分配\n• ⭐ 推薦陣容 — 使用預設的經典對決組合\n\n新手建議先從「推薦陣容」開始體驗！',
         selectors: ['#btn-start-game', '#btn-start-random', '#btn-recommended'],
         placement: 'bottom',
-        screen: 'screen-menu'
+        beforeShow: () => {
+          if (typeof GameUI !== 'undefined') GameUI.renderMenu();
+        }
       },
       {
-        // Step 4: Char select intro
-        title: '🦸 選角畫面',
-        text: '點擊「指定選角」後，會出現所有可用的鬥士卡片。\n\n依序點選：\n1️⃣ 先選 2 名「我方鬥士」\n2️⃣ 再選 2 名「電腦鬥士」\n\n每位鬥士都有獨特的能力與卡牌組合！',
-        placement: 'center',
-        screen: 'screen-menu'
+        // Step 4: Char select demo
+        title: '🦸 選角畫面範例',
+        text: '進入選角畫面後，會顯示所有可選的鬥士卡片（如圖）。\n\n依序點選：\n1️⃣ 先選擇 2 名「我方鬥士」（如：貞德 + 鄭一嫂）\n2️⃣ 再選擇 2 名「電腦鬥士」（如：Bödvar + 黃飛鴻）\n\n每位鬥士都有獨特技能與初始能力！',
+        selectors: ['#char-select-grid'],
+        placement: 'bottom',
+        beforeShow: () => {
+          if (typeof GameUI !== 'undefined' && GameUI.renderCharSelect) {
+            GameUI.renderCharSelect();
+          }
+        }
       },
       {
-        // Step 5: Deck order intro
-        title: '📋 決定起始牌序',
-        text: '選角完成後，你會看到 2 張起始牌。\n你可以決定哪張牌先翻出。\n\n⚠️ 重要：一旦決定，本場的牌序永遠不會洗牌！\n牌序策略是致勝的關鍵之一。',
-        placement: 'center',
-        screen: 'screen-menu'
+        // Step 5: Deck order demo
+        title: '📋 決定起始牌序範例',
+        text: '選完角色後，在此畫面決定 2 張起始牌哪張先翻出。\n例如圖中展示了「貞德」與「鄭一嫂」的起始卡牌。\n點擊「🔄 交換順序」即可更換發動順序。\n\n⚠️ 一旦決定，本場牌序永遠不會洗牌！',
+        selectors: ['#deck-order-cards'],
+        placement: 'bottom',
+        beforeShow: () => {
+          if (typeof GameUI !== 'undefined' && GameUI.renderDeckOrder && typeof GAME_DATA !== 'undefined') {
+            const pIds = ['JOAN', 'CHING'];
+            const startCards = pIds.map(id => GAME_DATA.FIGHTERS[id]?.startingCard).filter(Boolean);
+            GameUI.renderDeckOrder(pIds, startCards);
+          }
+        }
       },
       {
-        // Step 6: Battle — CPU side
-        title: '🤖 電腦鬥士版（左側）',
-        text: '戰鬥畫面的左側是電腦的兩名鬥士。\n\n每位鬥士會顯示：\n❤️ HP 血量條\n⚡ 力量值\n🎯 各角色的專屬特殊軌跡\n\n當 HP 歸零時，鬥士會被 KO！',
+        // Step 6: Battle — CPU side demo
+        title: '🤖 電腦鬥士版（左側範例）',
+        text: '戰鬥畫面的左側是電腦的兩名鬥士（如圖例：Bödvar 與 黃飛鴻）。\n\n每位鬥士會即時顯示：\n❤️ HP 血量條\n⚡ 力量值\n🥋 專屬動作與計數軌跡\n\n當 HP 歸零時，鬥士將會被 KO！',
         selectors: ['.cpu-col'],
         placement: 'right',
-        screen: 'screen-game',
-        requireScreen: true
+        beforeShow: () => {
+          setupDemoBattle();
+        }
       },
       {
-        // Step 7: Battle — Player side
-        title: '👤 玩家鬥士版（右側）',
-        text: '右側是你的兩名鬥士。\n\n注意觀察：\n• HP 減少時會有紅色閃光與震動\n• 補血時會有綠色光暈與飄字\n• 力量值變化也會有對應動畫提示\n\n善用角色的專屬技能是獲勝的關鍵！',
+        // Step 7: Battle — Player side demo
+        title: '👤 玩家鬥士版（右側範例）',
+        text: '戰鬥畫面的右側是你的兩名鬥士（如圖例：貞德 與 鄭一嫂）。\n\n實時顯示：\n• 受擊時的閃光與震動特效\n• 補血時的綠光與飄字\n• 力量增減與專屬技能動畫！',
         selectors: ['.player-col'],
         placement: 'left',
-        screen: 'screen-game',
-        requireScreen: true
+        beforeShow: () => {
+          setupDemoBattle();
+        }
       },
       {
-        // Step 8: Card slots
-        title: '🃏 出牌區',
-        text: '每回合雙方各翻出一張牌，在此處顯示。\n\n左邊是電腦的牌，右邊是你的牌。\n翻牌後可以先觀察雙方的牌再決定結算。',
-        selectors: ['.card-slots-row'],
-        placement: 'bottom',
-        screen: 'screen-game',
-        requireScreen: true
-      },
-      {
-        // Step 9: Player deck
+        // Step 8: Player deck first (Requirement 5: 先介紹玩家牌庫)
         title: '👆 玩家牌庫（點擊翻牌）',
-        text: '這是你的戰鬥牌庫。\n\n每一輪開始時，👆 點擊這裡來翻出下一張牌。\n牌庫會顯示剩餘牌數。\n當牌庫用完，就會進入構築階段。',
+        text: '這是你的戰鬥牌庫。\n\n每一輪開始時，👆 點擊右下角的玩家牌庫進行翻牌。\n牌庫會顯示當前剩餘張數。牌庫用完後將進入構築階段！',
         selectors: ['#player-fight-deck-clickable'],
         placement: 'top',
-        screen: 'screen-game',
-        requireScreen: true
+        beforeShow: () => {
+          setupDemoBattle();
+        }
+      },
+      {
+        // Step 9: Card slots next (Requirement 5: 再介紹出牌區，顯示起始牌)
+        title: '🃏 出牌區（起始卡牌示範）',
+        text: '翻牌後，雙方翻出的卡牌在此處顯示。\n\n圖中展示了剛在「起始牌序」舉例的貞德起始卡牌與電腦的 Bödvar 卡牌！\n確認卡牌效果後，即可點擊「發動戰鬥！」進行結算。',
+        selectors: ['.card-slots-row'],
+        placement: 'bottom',
+        beforeShow: () => {
+          setupDemoBattle();
+          if (typeof GameUI !== 'undefined' && typeof GAME_DATA !== 'undefined') {
+            const joanStart = GAME_DATA.FIGHTERS.JOAN?.startingCard;
+            const bodvarStart = GAME_DATA.FIGHTERS.BODVAR?.startingCard;
+            if (joanStart && bodvarStart) {
+              GameUI.showTurnCards(joanStart, bodvarStart);
+            }
+          }
+        }
       },
       {
         // Step 10: Resolve button
         title: '⚔️ 發動戰鬥！',
-        text: '翻牌完成後，點擊這個按鈕來結算本輪效果。\n\n雙方的攻擊、防禦、特殊能力都會在此時一次結算。\n結算結果會顯示在右方的戰鬥日誌中。',
+        text: '翻牌完成後，點擊這個按鈕來結算本輪效果。\n\n雙方的攻擊、防禦、特殊能力都會在此時一次結算。',
         selectors: ['#btn-resolve-turn'],
         placement: 'top',
-        screen: 'screen-game',
-        requireScreen: true
+        beforeShow: () => {
+          setupDemoBattle();
+          if (typeof GameUI !== 'undefined' && typeof GAME_DATA !== 'undefined') {
+            const joanStart = GAME_DATA.FIGHTERS.JOAN?.startingCard;
+            const bodvarStart = GAME_DATA.FIGHTERS.BODVAR?.startingCard;
+            if (joanStart && bodvarStart) {
+              GameUI.showTurnCards(joanStart, bodvarStart);
+            }
+          }
+        }
       },
       {
         // Step 11: Battle log
         title: '📜 戰鬥日誌',
-        text: '這裡會即時記錄每一輪的戰鬥事件：\n• 攻擊傷害與補血\n• 格擋與特殊能力發動\n• KO 擊倒紀錄\n\n如果不確定發生了什麼，看日誌就對了！',
+        text: '最右側的日誌面板會即時記錄每輪的詳細事件：\n• 傷害與補血數值\n• 格擋與特殊能力觸發\n• 鬥士 KO 訊息',
         selectors: ['.log-panel'],
         placement: 'left',
-        screen: 'screen-game',
-        requireScreen: true
+        beforeShow: () => {
+          setupDemoBattle();
+        }
       },
       {
-        // Step 12: Build phase intro
-        title: '🔨 構築階段',
-        text: '每輪戰鬥結束後會進入構築階段：\n\n1️⃣ 從構築牌庫抽出 3 張牌\n2️⃣ 選擇 1 張插入你的戰鬥牌庫\n3️⃣ 決定插入的位置（牌序很重要！）\n4️⃣ 剩下 2 張放回構築牌庫底部\n\n構築完成後，新的一回合戰鬥就開始了！',
-        placement: 'center',
-        screen: 'screen-menu'
+        // Step 12: Build phase demo (Requirement 6: 構築階段畫面舉例)
+        title: '🔨 構築階段範例',
+        text: '當戰鬥牌庫抽完後會進入構築階段：\n\n1️⃣ 左側顯示抽出的 3 張卡牌（如圖範例），點擊選擇 1 張加入戰鬥牌庫\n2️⃣ 右側點擊 ▼ 選擇要將卡牌插入戰鬥牌庫的精確位置\n3️⃣ 剩下的 2 張卡牌選擇順序放回構築牌庫底部',
+        selectors: ['.build-layout'],
+        placement: 'bottom',
+        beforeShow: () => {
+          if (typeof GameUI !== 'undefined' && GameUI.renderBuildPhase && typeof GAME_DATA !== 'undefined') {
+            const drawn = ['CARD_JOAN_01', 'CARD_CHING_01', 'CARD_JOAN_02'];
+            const currentDeck = ['CARD_JOAN_00', 'CARD_CHING_00'];
+            GameUI.renderBuildPhase(drawn, currentDeck, () => {});
+          }
+        }
       },
       {
         // Step 13: Ending
         title: '🎉 導覽完成！',
-        text: '你已經了解 Tag Team 的基本玩法了！\n\n🏆 勝利條件：讓對手的兩名鬥士都被 KO。\n\n隨時可以點選主選單的「🧭 新手導覽」重新查看教學。\n祝你遊戲愉快，享受戰鬥的樂趣！',
+        text: '你已經了解 Tag Team 的完整遊玩流程與介面了！\n\n🏆 勝利條件：擊倒對手的兩名鬥士。\n\n隨時可以點選主選單的「🧭 新手導覽」重新查看教學。\n祝你遊玩愉快！',
         placement: 'center',
-        screen: 'screen-menu'
+        beforeShow: () => {
+          if (typeof GameUI !== 'undefined') GameUI.renderMenu();
+        }
       }
     ];
   }
 
   /* ── Helpers ────────────────────────────────────────────── */
-
-  function ensureScreen(screenId) {
-    // Use the same mechanism as GameUI.showScreen — toggle .active class
-    const screens = document.querySelectorAll('.screen');
-    screens.forEach(s => s.classList.remove('active'));
-    const el = document.getElementById(screenId);
-    if (el) { el.classList.add('active'); }
-  }
 
   function getUnionRect(elements) {
     const rects = elements
@@ -279,12 +331,12 @@ const OnboardingTour = (() => {
     const step = steps[index];
     currentIndex = index;
 
-    // Switch screen if needed
-    if (step.screen) {
-      ensureScreen(step.screen);
+    // Run step's beforeShow setup if provided
+    if (typeof step.beforeShow === 'function') {
+      step.beforeShow();
     }
 
-    // Wait for layout
+    // Wait for DOM layout update
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60))));
 
     // Get target elements
@@ -365,13 +417,16 @@ const OnboardingTour = (() => {
   function stop() {
     active = false;
     currentIndex = -1;
+    window._tourDemoInited = false;
     overlay.classList.remove('tour-overlay--active');
     tooltip.classList.remove('tour-tooltip--visible');
     document.removeEventListener('keydown', handleKeydown);
     window.removeEventListener('resize', handleResize);
 
     // Restore to menu screen
-    ensureScreen('screen-menu');
+    if (typeof GameUI !== 'undefined' && GameUI.renderMenu) {
+      GameUI.renderMenu();
+    }
 
     // Mark as done
     try { localStorage.setItem(STORAGE_KEY, '1'); } catch(e) {}
@@ -431,12 +486,15 @@ const OnboardingTour = (() => {
   function start() {
     if (active) return;
     active = true;
+    window._tourDemoInited = false;
     steps = getSteps();
     currentIndex = -1;
     isTransitioning = false;
 
-    // Ensure we're on menu screen
-    ensureScreen('screen-menu');
+    // Ensure we start on menu screen
+    if (typeof GameUI !== 'undefined' && GameUI.renderMenu) {
+      GameUI.renderMenu();
+    }
 
     overlay.classList.add('tour-overlay--active');
     document.addEventListener('keydown', handleKeydown);
@@ -449,6 +507,5 @@ const OnboardingTour = (() => {
 })();
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Small delay to let other modules initialize first
   setTimeout(() => OnboardingTour.init(), 300);
 });
