@@ -170,9 +170,10 @@ const OnboardingTour = (() => {
         selectors: ['.build-layout'],
         placement: 'bottom',
         beforeShow: () => {
+          setupDemoBattle();
           if (typeof GameUI !== 'undefined' && GameUI.renderBuildPhase && typeof GAME_DATA !== 'undefined') {
-            const drawn = ['CARD_JOAN_01', 'CARD_CHING_01', 'CARD_JOAN_02'];
-            const currentDeck = ['CARD_JOAN_00', 'CARD_CHING_00'];
+            const drawn = ['JOAN-02', 'CHING-02', 'JOAN-03'];
+            const currentDeck = ['JOAN-01', 'CHING-01'];
             GameUI.renderBuildPhase(drawn, currentDeck, () => {});
           }
         }
@@ -328,73 +329,81 @@ const OnboardingTour = (() => {
     if (index < 0 || index >= steps.length) return;
     isTransitioning = true;
 
-    const step = steps[index];
-    currentIndex = index;
+    try {
+      const step = steps[index];
+      currentIndex = index;
 
-    // Run step's beforeShow setup if provided
-    if (typeof step.beforeShow === 'function') {
-      step.beforeShow();
-    }
-
-    // Wait for DOM layout update
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60))));
-
-    // Get target elements
-    let targetEls = [];
-    if (step.selectors) {
-      targetEls = step.selectors
-        .map(s => document.querySelector(s))
-        .filter(Boolean);
-    }
-
-    const rect = targetEls.length > 0 ? getUnionRect(targetEls) : null;
-
-    // Scroll target into view if needed
-    if (rect) {
-      const viewH = window.innerHeight;
-      if (rect.top < 0 || rect.bottom > viewH) {
-        const scrollTarget = window.scrollY + rect.top - viewH / 4;
-        await animateScrollTo(Math.max(0, scrollTarget));
-        // Recalculate rect after scroll
-        await new Promise(r => requestAnimationFrame(() => setTimeout(r, 60)));
+      // Run step's beforeShow setup if provided
+      if (typeof step.beforeShow === 'function') {
+        try {
+          step.beforeShow();
+        } catch(err) {
+          console.error('Error in step beforeShow:', err);
+        }
       }
+
+      // Wait for DOM layout update
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60))));
+
+      // Get target elements
+      let targetEls = [];
+      if (step.selectors) {
+        targetEls = step.selectors
+          .map(s => document.querySelector(s))
+          .filter(Boolean);
+      }
+
+      const rect = targetEls.length > 0 ? getUnionRect(targetEls) : null;
+
+      // Scroll target into view if needed
+      if (rect) {
+        const viewH = window.innerHeight;
+        if (rect.top < 0 || rect.bottom > viewH) {
+          const scrollTarget = window.scrollY + rect.top - viewH / 4;
+          await animateScrollTo(Math.max(0, scrollTarget));
+          // Recalculate rect after scroll
+          await new Promise(r => requestAnimationFrame(() => setTimeout(r, 60)));
+        }
+      }
+
+      // Recalc rect after potential scroll
+      let finalRect = null;
+      if (targetEls.length > 0) {
+        finalRect = getUnionRect(targetEls);
+      }
+
+      // Position mask & ring
+      positionMask(finalRect);
+
+      // Update content
+      titleEl.textContent = step.title;
+      textEl.textContent = step.text;
+
+      // Update counter & progress bar
+      counterEl.textContent = `${index + 1} / ${steps.length}`;
+      const progressFill = document.getElementById('tour-progress-fill');
+      if (progressFill) {
+        progressFill.style.width = `${((index + 1) / steps.length) * 100}%`;
+      }
+
+      // Button states
+      prevBtn.disabled = index === 0;
+      nextBtn.textContent = index === steps.length - 1 ? '✅ 完成' : '下一步 →';
+
+      // Position tooltip (need to render first to get size)
+      tooltip.style.visibility = 'hidden';
+      tooltip.style.display = 'block';
+      await new Promise(r => requestAnimationFrame(r));
+      positionTooltip(finalRect, step.placement);
+      tooltip.style.visibility = '';
+
+      // Animate in
+      tooltip.classList.add('tour-tooltip--visible');
+    } catch(err) {
+      console.error('Error showing tour step:', err);
+    } finally {
+      isTransitioning = false;
     }
-
-    // Recalc rect after potential scroll
-    let finalRect = null;
-    if (targetEls.length > 0) {
-      finalRect = getUnionRect(targetEls);
-    }
-
-    // Position mask & ring
-    positionMask(finalRect);
-
-    // Update content
-    titleEl.textContent = step.title;
-    textEl.textContent = step.text;
-
-    // Update counter & progress bar
-    counterEl.textContent = `${index + 1} / ${steps.length}`;
-    const progressFill = document.getElementById('tour-progress-fill');
-    if (progressFill) {
-      progressFill.style.width = `${((index + 1) / steps.length) * 100}%`;
-    }
-
-    // Button states
-    prevBtn.disabled = index === 0;
-    nextBtn.textContent = index === steps.length - 1 ? '✅ 完成' : '下一步 →';
-
-    // Position tooltip (need to render first to get size)
-    tooltip.style.visibility = 'hidden';
-    tooltip.style.display = 'block';
-    await new Promise(r => requestAnimationFrame(r));
-    positionTooltip(finalRect, step.placement);
-    tooltip.style.visibility = '';
-
-    // Animate in
-    tooltip.classList.add('tour-tooltip--visible');
-
-    isTransitioning = false;
   }
 
   /* ── Navigation ────────────────────────────────────────── */
