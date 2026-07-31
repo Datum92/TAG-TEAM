@@ -1,6 +1,6 @@
 'use strict';
 // ═══════════════════════════════════════════════════════════════════
-// TAG TEAM — Onboarding Tour (新手導覽 v2 — 實體畫面舉例版)
+// TAG TEAM — Onboarding Tour (新手導覽 v3 — 分階段構築教學版)
 // Pure frontend overlay & demo state — does NOT touch game logic
 // ═══════════════════════════════════════════════════════════════════
 
@@ -164,10 +164,10 @@ const OnboardingTour = (() => {
         }
       },
       {
-        // Step 12: Build phase demo (Requirement 6: 構築階段畫面舉例)
-        title: '🔨 構築階段範例',
-        text: '當戰鬥牌庫抽完後會進入構築階段：\n\n1️⃣ 左側顯示抽出的 3 張卡牌（如圖範例），點擊選擇 1 張加入戰鬥牌庫\n2️⃣ 右側點擊 ▼ 選擇要將卡牌插入戰鬥牌庫的精確位置\n3️⃣ 剩下的 2 張卡牌選擇順序放回構築牌庫底部',
-        selectors: ['.build-layout'],
+        // Step 12: Build Phase Step 1 - Drawn cards selection
+        title: '🔨 構築階段 (1/3)：選擇 1 張卡牌',
+        text: '當戰鬥牌庫抽完後會進入構築階段：\n\n1️⃣ 從構築牌庫抽出 3 張卡牌（如圖中高亮顯示區）\n2️⃣ 仔細閱讀卡牌說明與傷害效果\n3️⃣ 點擊「選擇此牌」挑選 1 張要加入戰鬥牌庫的卡牌！',
+        selectors: ['#drawn-cards-container'],
         placement: 'bottom',
         beforeShow: () => {
           setupDemoBattle();
@@ -179,7 +179,43 @@ const OnboardingTour = (() => {
         }
       },
       {
-        // Step 13: Ending
+        // Step 13: Build Phase Step 2 - Insert position
+        title: '📌 構築階段 (2/3)：選擇插入位置',
+        text: '選好要加入的卡牌後，右側會呈現當前的戰鬥牌庫：\n\n1️⃣ 點擊 ▼ 插入 按鈕決定要把新卡牌插入牌庫的哪個精確位置\n2️⃣ 放在第一張？最後一張？還是中間？位置順序將影響後續翻牌的發動節奏！',
+        selectors: ['#deck-insert-container'],
+        placement: 'left',
+        beforeShow: () => {
+          setupDemoBattle();
+          if (typeof GameUI !== 'undefined' && GameUI.renderBuildPhase && typeof GAME_DATA !== 'undefined') {
+            const drawn = ['JOAN-02', 'CHING-02', 'JOAN-03'];
+            const currentDeck = ['JOAN-01', 'CHING-01'];
+            GameUI.renderBuildPhase(drawn, currentDeck, () => {});
+            // Select the 1st card so insert slots and preview are active!
+            const btn = document.querySelector('.btn-select-build-card');
+            if (btn) btn.click();
+          }
+        }
+      },
+      {
+        // Step 14: Build Phase Step 3 - Return remaining cards
+        title: '🔄 構築階段 (3/3)：剩餘 2 張放回底部',
+        text: '沒被選中的剩餘 2 張卡牌不會浪費：\n\n1️⃣ 它們會被放回構築牌庫的底部\n2️⃣ 點擊「🔄 交換順序」可以決定這 2 張牌放回底部的先後順序！\n3️⃣ 最後點擊下方「✅ 確認插入，繼續戰鬥」即可開始新一輪戰鬥！',
+        selectors: ['.return-section'],
+        placement: 'top',
+        beforeShow: () => {
+          setupDemoBattle();
+          if (typeof GameUI !== 'undefined' && GameUI.renderBuildPhase && typeof GAME_DATA !== 'undefined') {
+            const drawn = ['JOAN-02', 'CHING-02', 'JOAN-03'];
+            const currentDeck = ['JOAN-01', 'CHING-01'];
+            GameUI.renderBuildPhase(drawn, currentDeck, () => {});
+            // Select the 1st card so return order cards are rendered!
+            const btn = document.querySelector('.btn-select-build-card');
+            if (btn) btn.click();
+          }
+        }
+      },
+      {
+        // Step 15: Ending
         title: '🎉 導覽完成！',
         text: '你已經了解 Tag Team 的完整遊玩流程與介面了！\n\n🏆 勝利條件：擊倒對手的兩名鬥士。\n\n隨時可以點選主選單的「🧭 新手導覽」重新查看教學。\n祝你遊玩愉快！',
         placement: 'center',
