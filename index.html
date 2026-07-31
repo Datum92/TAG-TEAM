@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
@@ -29,6 +29,7 @@
     <button id="btn-start-game" class="btn-primary" style="margin-bottom: 10px;">🎮 開始遊戲（指定選角）</button>
     <button id="btn-start-random" class="btn-primary" style="margin-bottom: 10px;">🎲 開始遊戲（隨機選角）</button>
     <button id="btn-recommended" class="btn-secondary">⭐ 推薦陣容（貞德+鄭一嫂 vs Bödvar+黃飛鴻）</button>
+    <button id="btn-tour" class="btn-secondary" style="margin-top: 8px;">🧭 新手導覽</button>
   </div>
 </div>
 
@@ -298,12 +299,45 @@
   </div>
 </div>
 
+<!-- ══════════════ 新手導覽 Overlay ══════════════ -->
+<div id="tour-overlay" class="tour-overlay">
+  <!-- 4-piece mask -->
+  <div id="tour-mask-top" class="tour-mask"></div>
+  <div id="tour-mask-left" class="tour-mask"></div>
+  <div id="tour-mask-right" class="tour-mask"></div>
+  <div id="tour-mask-bottom" class="tour-mask"></div>
+  <!-- Focus ring -->
+  <div id="tour-focus-ring" class="tour-focus-ring"></div>
+  <!-- Tooltip -->
+  <div id="tour-tooltip" class="tour-tooltip">
+    <div class="tour-tooltip-arrow"></div>
+    <div class="tour-tooltip-header">
+      <h3 id="tour-step-title" class="tour-tooltip-title"></h3>
+    </div>
+    <div class="tour-tooltip-body">
+      <p id="tour-step-text" class="tour-tooltip-text"></p>
+    </div>
+    <div class="tour-tooltip-footer">
+      <span id="tour-step-counter" class="tour-step-counter"></span>
+      <div class="tour-nav-group">
+        <button id="tour-skip-btn" class="tour-btn tour-btn--skip">跳過</button>
+        <button id="tour-prev-btn" class="tour-btn tour-btn--prev">← 上一步</button>
+        <button id="tour-next-btn" class="tour-btn tour-btn--next">下一步 →</button>
+      </div>
+    </div>
+    <div class="tour-progress-bar">
+      <div id="tour-progress-fill" class="tour-progress-fill" style="width:0%"></div>
+    </div>
+  </div>
+</div>
+
 <!-- JS（依賴順序）-->
 <script src="js/gameData.js"></script>
 <script src="js/gameEngine.js"></script>
 <script src="js/aiEngine.js"></script>
 <script src="js/gameUI.js"></script>
 <script src="js/main.js"></script>
+<script src="js/onboardingTour.js"></script>
 
 </body>
 </html>
